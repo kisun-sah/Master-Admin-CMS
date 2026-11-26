@@ -30,7 +30,7 @@ const storage = multer.diskStorage({
   },
 });
 
-// Allowed MIME types
+// Allowed extensions paired with allowed MIME types to prevent extension/MIME spoofing
 const ALLOWED_MIME_TYPES = new Set([
   // Images
   'image/jpeg',
@@ -46,16 +46,30 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
 ]);
 
+const ALLOWED_EXTENSIONS = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+  '.svg',
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.pdf',
+]);
+
 const fileFilter = (req, file, cb) => {
-  if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  if (ALLOWED_MIME_TYPES.has(file.mimetype) && ALLOWED_EXTENSIONS.has(ext)) {
     cb(null, true);
   } else {
-    cb(
-      new Error(
-        `Unsupported media type: '${file.mimetype}'. Allowed: JPG, PNG, WEBP, GIF, SVG, MP4, WEBM, PDF.`
-      ),
-      false
+    const err = new Error(
+      `Unsupported media file ('${ext || 'no-ext'}', '${file.mimetype}'). Allowed: JPG, PNG, WEBP, GIF, SVG, MP4, WEBM, MOV, PDF.`
     );
+    err.statusCode = 400;
+    err.code = 'UNSUPPORTED_MEDIA_TYPE';
+    cb(err, false);
   }
 };
 
