@@ -26,7 +26,7 @@ import {
   FileText,
 } from 'lucide-react';
 
-export function CareersView({ onNavigateToApplications }) {
+export function CareersView({ onNavigateToApplications, onNavigate }) {
   const { addToast, hasPermission } = useAuth();
   const [vacancies, setVacancies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -127,6 +127,10 @@ export function CareersView({ onNavigateToApplications }) {
   }, [page, search, statusFilter, departmentFilter]);
 
   const handleOpenCreate = () => {
+    if (onNavigate) {
+      onNavigate('careers/create');
+      return;
+    }
     setEditingVacancy(null);
     setFormData({
       title: '',
@@ -152,6 +156,10 @@ export function CareersView({ onNavigateToApplications }) {
   };
 
   const handleOpenEdit = async (item) => {
+    if (onNavigate) {
+      onNavigate(`careers/edit/${item._id}`);
+      return;
+    }
     try {
       const res = await api.get(`/careers/${item._id}`);
       if (res.success && res.data) {

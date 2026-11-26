@@ -8,7 +8,7 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Plus, Edit, Trash2, BellRing, Eye } from 'lucide-react';
 
-export function PopupsView() {
+export function PopupsView({ onNavigate }) {
   const { addToast } = useAuth();
   const [popups, setPopups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +52,10 @@ export function PopupsView() {
   }, []);
 
   const handleOpenCreate = () => {
+    if (onNavigate) {
+      onNavigate('popups/create');
+      return;
+    }
     setEditingPopup(null);
     setFormData({
       title: '',
@@ -66,6 +70,10 @@ export function PopupsView() {
   };
 
   const handleOpenEdit = (popup) => {
+    if (onNavigate) {
+      onNavigate(`popups/edit/${popup._id}`);
+      return;
+    }
     setEditingPopup(popup);
     setFormData({
       title: popup.title || '',

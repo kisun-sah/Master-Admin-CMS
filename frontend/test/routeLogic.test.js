@@ -100,5 +100,12 @@ test('Route parser safely falls back to dashboard on invalid/unknown paths', () 
 
 test('Route parser resolves nested create and edit routes under /admin', () => {
   assert.equal(getRouteFromLocation({ pathname: '/admin/projects/create', hash: '' }), 'projects/create');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/products/create', hash: '' }), 'products/create');
   assert.equal(getRouteFromLocation({ pathname: '/admin/blogs/edit/6741a2b3', hash: '' }), 'blogs/edit/6741a2b3');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/services/edit/abc123', hash: '' }), 'services/edit/abc123');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/pages/create', hash: '' }), 'pages/create');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/sliders/edit/s1', hash: '' }), 'sliders/edit/s1');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/popups/create', hash: '' }), 'popups/create');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/gallery/edit/g1', hash: '' }), 'gallery/edit/g1');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/careers/create', hash: '' }), 'careers/create');
 });

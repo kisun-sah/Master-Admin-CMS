@@ -20,6 +20,27 @@ const ServicesView = lazy(() =>
 const BlogsView = lazy(() =>
   import('../../features/blogs/BlogsView.jsx').then((m) => ({ default: m.BlogsView }))
 );
+const BlogFormView = lazy(() =>
+  import('../../features/blogs/BlogFormView.jsx').then((m) => ({ default: m.BlogFormView }))
+);
+const ServiceFormView = lazy(() =>
+  import('../../features/services/ServiceFormView.jsx').then((m) => ({ default: m.ServiceFormView }))
+);
+const PageFormView = lazy(() =>
+  import('../../features/pages/PageFormView.jsx').then((m) => ({ default: m.PageFormView }))
+);
+const SliderFormView = lazy(() =>
+  import('../../features/sliders/SliderFormView.jsx').then((m) => ({ default: m.SliderFormView }))
+);
+const PopupFormView = lazy(() =>
+  import('../../features/popups/PopupFormView.jsx').then((m) => ({ default: m.PopupFormView }))
+);
+const GalleryFormView = lazy(() =>
+  import('../../features/gallery/GalleryFormView.jsx').then((m) => ({ default: m.GalleryFormView }))
+);
+const CareerFormView = lazy(() =>
+  import('../../features/careers/CareerFormView.jsx').then((m) => ({ default: m.CareerFormView }))
+);
 const MediaView = lazy(() =>
   import('../../features/media/MediaView.jsx').then((m) => ({ default: m.MediaView }))
 );
@@ -218,6 +239,60 @@ export function AppLayout() {
   };
 
   const renderActiveView = () => {
+    const [routeMod, routeAction, routeId] = currentRoute.split('/');
+
+    if (routeMod === 'projects' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return (
+        <ProjectProductFormView
+          initialItemType="project"
+          editingItem={
+            editingPortfolioItem?.itemType === 'project' && (!routeId || editingPortfolioItem._id === routeId)
+              ? editingPortfolioItem
+              : null
+          }
+          editId={routeAction === 'edit' ? routeId : null}
+          onClearEditing={() => setEditingPortfolioItem(null)}
+          onNavigate={handleNavigate}
+        />
+      );
+    }
+    if (routeMod === 'products' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return (
+        <ProjectProductFormView
+          initialItemType="product"
+          editingItem={
+            editingPortfolioItem?.itemType === 'product' && (!routeId || editingPortfolioItem._id === routeId)
+              ? editingPortfolioItem
+              : null
+          }
+          editId={routeAction === 'edit' ? routeId : null}
+          onClearEditing={() => setEditingPortfolioItem(null)}
+          onNavigate={handleNavigate}
+        />
+      );
+    }
+    if (routeMod === 'blogs' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <BlogFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+    if (routeMod === 'services' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <ServiceFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+    if (routeMod === 'pages' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <PageFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+    if (routeMod === 'sliders' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <SliderFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+    if (routeMod === 'popups' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <PopupFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+    if (routeMod === 'gallery' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <GalleryFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+    if (routeMod === 'careers' && (routeAction === 'create' || (routeAction === 'edit' && routeId))) {
+      return <CareerFormView editId={routeAction === 'edit' ? routeId : null} onNavigate={handleNavigate} />;
+    }
+
     switch (currentRoute) {
       case 'dashboard':
         return <DashboardView onNavigate={handleNavigate} onOpenSearch={() => setIsSearchOpen(true)} />;
@@ -236,9 +311,7 @@ export function AppLayout() {
             onNavigate={handleNavigate}
             onEditItem={(item) => {
               setEditingPortfolioItem(item);
-              handleNavigate(
-                item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project'
-              );
+              handleNavigate(`${item.itemType === 'product' ? 'products' : 'projects'}/edit/${item._id}`);
             }}
           />
         );
@@ -249,9 +322,7 @@ export function AppLayout() {
             onNavigate={handleNavigate}
             onEditItem={(item) => {
               setEditingPortfolioItem(item);
-              handleNavigate(
-                item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project'
-              );
+              handleNavigate(`${item.itemType === 'product' ? 'products' : 'projects'}/edit/${item._id}`);
             }}
           />
         );
@@ -262,13 +333,10 @@ export function AppLayout() {
             onNavigate={handleNavigate}
             onEditItem={(item) => {
               setEditingPortfolioItem(item);
-              handleNavigate(
-                item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project'
-              );
+              handleNavigate(`${item.itemType === 'product' ? 'products' : 'projects'}/edit/${item._id}`);
             }}
           />
         );
-      case 'projects/create':
       case 'projects-products-new-project':
         return (
           <ProjectProductFormView
@@ -278,7 +346,6 @@ export function AppLayout() {
             onNavigate={handleNavigate}
           />
         );
-      case 'products/create':
       case 'projects-products-new-product':
         return (
           <ProjectProductFormView
@@ -293,16 +360,17 @@ export function AppLayout() {
       case 'projects-products-technologies':
         return <TechnologiesView onNavigate={handleNavigate} />;
       case 'pages':
-        return <PagesView />;
+        return <PagesView onNavigate={handleNavigate} />;
       case 'services':
-        return <ServicesView />;
+        return <ServicesView onNavigate={handleNavigate} />;
       case 'blogs':
-        return <BlogsView />;
+        return <BlogsView onNavigate={handleNavigate} />;
       case 'gallery':
-        return <GalleryView />;
+        return <GalleryView onNavigate={handleNavigate} />;
       case 'careers':
         return (
           <CareersView
+            onNavigate={handleNavigate}
             onNavigateToApplications={(vacId) => {
               setSelectedVacancyForApplications(vacId);
               handleNavigate('jobapplications');
@@ -314,7 +382,7 @@ export function AppLayout() {
       case 'media':
         return <MediaView />;
       case 'sliders':
-        return <SlidersView />;
+        return <SlidersView onNavigate={handleNavigate} />;
       case 'testimonials':
         return <TestimonialsView />;
       case 'team':
@@ -324,7 +392,7 @@ export function AppLayout() {
       case 'faqs':
         return <FAQsView />;
       case 'popups':
-        return <PopupsView />;
+        return <PopupsView onNavigate={handleNavigate} />;
       case 'contacts':
         return <ContactsView />;
       case 'settings':

@@ -10,7 +10,7 @@ import { api, resolveMediaUrl } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Plus, Edit, Trash2, Clock, BookOpen } from 'lucide-react';
 
-export function BlogsView() {
+export function BlogsView({ onNavigate }) {
   const { addToast } = useAuth();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +65,10 @@ export function BlogsView() {
   }, [page, search, statusFilter]);
 
   const handleOpenCreate = () => {
+    if (onNavigate) {
+      onNavigate('blogs/create');
+      return;
+    }
     setEditingPost(null);
     setFormData({
       title: '',
@@ -81,6 +85,10 @@ export function BlogsView() {
   };
 
   const handleOpenEdit = async (item) => {
+    if (onNavigate) {
+      onNavigate(`blogs/edit/${item._id}`);
+      return;
+    }
     try {
       const res = await api.get(`/blogs/${item._id}`);
       if (res.success) {

@@ -9,7 +9,7 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Plus, Edit, Trash2, Globe, Eye, Layers, ExternalLink } from 'lucide-react';
 
-export function PagesView() {
+export function PagesView({ onNavigate }) {
   const { addToast } = useAuth();
   const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +73,10 @@ export function PagesView() {
   }, [page, search, statusFilter]);
 
   const handleOpenCreate = () => {
+    if (onNavigate) {
+      onNavigate('pages/create');
+      return;
+    }
     setEditingPage(null);
     setFormData({
       title: '',
@@ -109,6 +113,10 @@ export function PagesView() {
   };
 
   const handleOpenEdit = async (item) => {
+    if (onNavigate) {
+      onNavigate(`pages/edit/${item._id}`);
+      return;
+    }
     try {
       const res = await api.get(`/pages/${item._id}`);
       if (res.success) {

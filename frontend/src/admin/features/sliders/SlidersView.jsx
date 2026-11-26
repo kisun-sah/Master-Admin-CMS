@@ -8,7 +8,7 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Plus, Edit, Trash2, Film, Image as ImageIcon } from 'lucide-react';
 
-export function SlidersView() {
+export function SlidersView({ onNavigate }) {
   const { addToast } = useAuth();
   const [sliders, setSliders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +51,10 @@ export function SlidersView() {
   }, [statusFilter]);
 
   const handleOpenCreate = () => {
+    if (onNavigate) {
+      onNavigate('sliders/create');
+      return;
+    }
     setEditingSlider(null);
     setFormData({
       title: '',
@@ -66,6 +70,10 @@ export function SlidersView() {
   };
 
   const handleOpenEdit = (slider) => {
+    if (onNavigate) {
+      onNavigate(`sliders/edit/${slider._id}`);
+      return;
+    }
     setEditingSlider(slider);
     setFormData({
       title: slider.title || '',

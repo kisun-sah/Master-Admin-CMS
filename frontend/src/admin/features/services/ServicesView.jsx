@@ -9,7 +9,7 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Plus, Edit, Trash2, Star, Briefcase } from 'lucide-react';
 
-export function ServicesView() {
+export function ServicesView({ onNavigate }) {
   const { addToast } = useAuth();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -68,6 +68,10 @@ export function ServicesView() {
   }, [page, search, statusFilter]);
 
   const handleOpenCreate = () => {
+    if (onNavigate) {
+      onNavigate('services/create');
+      return;
+    }
     setEditingService(null);
     setFormData({
       title: '',
@@ -88,6 +92,10 @@ export function ServicesView() {
   };
 
   const handleOpenEdit = async (item) => {
+    if (onNavigate) {
+      onNavigate(`services/edit/${item._id}`);
+      return;
+    }
     try {
       const res = await api.get(`/services/${item._id}`);
       if (res.success) {

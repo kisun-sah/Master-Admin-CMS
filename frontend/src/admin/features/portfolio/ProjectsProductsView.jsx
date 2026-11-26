@@ -426,14 +426,14 @@ export function ProjectsProductsView({ onNavigate, onEditItem, initialTypeFilter
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onNavigate && onNavigate('projects-products-new-project')}
+            onClick={() => onNavigate && onNavigate('projects/create')}
           >
             <FolderPlus size={16} /> Add New Project
           </button>
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onNavigate && onNavigate('projects-products-new-product')}
+            onClick={() => onNavigate && onNavigate('products/create')}
           >
             <PackagePlus size={16} /> Add New Product
           </button>

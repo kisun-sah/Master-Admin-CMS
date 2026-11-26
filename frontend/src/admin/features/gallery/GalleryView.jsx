@@ -26,7 +26,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 
-export function GalleryView() {
+export function GalleryView({ onNavigate }) {
   const { addToast } = useAuth();
   const [activeTab, setActiveTab] = useState('albums'); // 'albums' | 'images'
 
@@ -164,6 +164,10 @@ export function GalleryView() {
 
   // Handle Album Create/Edit
   const handleOpenCreateAlbum = () => {
+    if (onNavigate) {
+      onNavigate('gallery/create');
+      return;
+    }
     setEditingAlbum(null);
     setAlbumFormData({
       title: '',
@@ -180,6 +184,10 @@ export function GalleryView() {
   };
 
   const handleOpenEditAlbum = async (album) => {
+    if (onNavigate) {
+      onNavigate(`gallery/edit/${album._id}`);
+      return;
+    }
     try {
       const res = await api.get(`/gallery/albums/${album._id}`);
       if (res.success && res.data) {

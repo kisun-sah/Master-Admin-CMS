@@ -45,6 +45,7 @@ const PLATFORM_OPTIONS = ['Web', 'iOS', 'Android', 'Windows', 'macOS', 'Linux', 
 export function ProjectProductFormView({
   initialItemType = 'project',
   editingItem = null,
+  editId = null,
   onClearEditing,
   onNavigate,
 }) {
@@ -53,6 +54,25 @@ export function ProjectProductFormView({
   const [categories, setCategories] = useState([]);
   const [technologiesList, setTechnologiesList] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [loadedEditItem, setLoadedEditItem] = useState(null);
+  const activeEditingItem = editingItem || loadedEditItem;
+
+  useEffect(() => {
+    if (!editId) {
+      setLoadedEditItem(null);
+      return;
+    }
+    if (editingItem && editingItem._id === editId) return;
+    let active = true;
+    api.get(`/projects-products/${editId}`).then((res) => {
+      if (active && res.success && res.data) {
+        setLoadedEditItem(res.data);
+      }
+    }).catch((err) => {
+      addToast(err.message || 'Failed to load item details', 'error');
+    });
+    return () => { active = false; };
+  }, [editId, editingItem]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -154,40 +174,40 @@ export function ProjectProductFormView({
     loadPrerequisites();
   }, []);
 
-  // Sync editing item if provided
+  // Sync editing item if provided or loaded via URL :id
   useEffect(() => {
-    if (editingItem) {
+    if (activeEditingItem) {
       setFormData({
-        itemType: editingItem.itemType || initialItemType || 'project',
-        title: editingItem.title || '',
-        slug: editingItem.slug || '',
-        category: editingItem.category || '',
-        subcategory: editingItem.subcategory || '',
-        shortDescription: editingItem.shortDescription || '',
-        fullDescription: editingItem.fullDescription || '',
-        featuredImage: editingItem.featuredImage || '',
-        status: editingItem.status || 'live',
-        isFeatured: Boolean(editingItem.isFeatured),
-        order: editingItem.order ?? 0,
-        internalVisibility: editingItem.internalVisibility || 'public',
-        projectLinks: { ...(editingItem.projectLinks || {}) },
-        gallery: Array.isArray(editingItem.gallery) ? editingItem.gallery : [],
-        features: Array.isArray(editingItem.features) ? editingItem.features : [],
-        reviews: Array.isArray(editingItem.reviews) ? editingItem.reviews : [],
-        faqs: Array.isArray(editingItem.faqs) ? editingItem.faqs : [],
+        itemType: activeEditingItem.itemType || initialItemType || 'project',
+        title: activeEditingItem.title || '',
+        slug: activeEditingItem.slug || '',
+        category: activeEditingItem.category || '',
+        subcategory: activeEditingItem.subcategory || '',
+        shortDescription: activeEditingItem.shortDescription || '',
+        fullDescription: activeEditingItem.fullDescription || '',
+        featuredImage: activeEditingItem.featuredImage || '',
+        status: activeEditingItem.status || 'live',
+        isFeatured: Boolean(activeEditingItem.isFeatured),
+        order: activeEditingItem.order ?? 0,
+        internalVisibility: activeEditingItem.internalVisibility || 'public',
+        projectLinks: { ...(activeEditingItem.projectLinks || {}) },
+        gallery: Array.isArray(activeEditingItem.gallery) ? activeEditingItem.gallery : [],
+        features: Array.isArray(activeEditingItem.features) ? activeEditingItem.features : [],
+        reviews: Array.isArray(activeEditingItem.reviews) ? activeEditingItem.reviews : [],
+        faqs: Array.isArray(activeEditingItem.faqs) ? activeEditingItem.faqs : [],
         technicalDetails: {
           techStack: [],
           supportedPlatforms: ['Web'],
-          ...(editingItem.technicalDetails || {}),
+          ...(activeEditingItem.technicalDetails || {}),
         },
         seo: {
           robotsIndex: true,
           robotsFollow: true,
-          ...(editingItem.seo || {}),
+          ...(activeEditingItem.seo || {}),
         },
       });
     }
-  }, [editingItem, initialItemType]);
+  }, [activeEditingItem, initialItemType]);
 
   const generateSlug = (val) => {
     return val
@@ -202,7 +222,7 @@ export function ProjectProductFormView({
     setFormData((prev) => ({
       ...prev,
       title: val,
-      slug: editingItem ? prev.slug : generateSlug(val),
+      slug: activeEditingItem ? prev.slug : generateSlug(val),
     }));
   };
 
@@ -226,15 +246,15 @@ export function ProjectProductFormView({
 
     try {
       setSaving(true);
-      if (editingItem?._id) {
-        await api.put(`/projects-products/${editingItem._id}`, payload);
+      if (activeEditingItem?._id) {
+        await api.put(`/projects-products/${activeEditingItem._id}`, payload);
         addToast(`${payload.itemType === 'product' ? 'Product' : 'Project'} updated successfully!`, 'success');
       } else {
         await api.post('/projects-products', payload);
         addToast(`${payload.itemType === 'product' ? 'Product' : 'Project'} published successfully!`, 'success');
       }
       if (onClearEditing) onClearEditing();
-      if (onNavigate) onNavigate('projects-products');
+      if (onNavigate) onNavigate(payload.itemType === 'product' ? 'products' : 'projects');
     } catch (err) {
       addToast(err.message || 'Failed to save showcase item', 'error');
     } finally {

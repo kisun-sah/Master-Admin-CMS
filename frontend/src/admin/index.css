@@ -779,6 +779,12 @@ a {
   }
 }
 
+@media (max-width: 980px) {
+  .form-page-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 @media (max-width: 960px) {
   .header-route-title {
     display: none;
