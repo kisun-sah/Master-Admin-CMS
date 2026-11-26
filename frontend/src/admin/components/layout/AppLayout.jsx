@@ -4,6 +4,8 @@ import { Sidebar } from './Sidebar.jsx';
 import { Header } from './Header.jsx';
 import { ProfileModal } from '../common/ProfileModal.jsx';
 import { AdminErrorBoundary } from '../common/AdminErrorBoundary.jsx';
+import { GlobalSearchPalette } from '../common/GlobalSearchPalette.jsx';
+import { GlobalAiAssistantDock } from '../common/GlobalAiAssistantDock.jsx';
 
 // Route-level code splitting for Admin CMS feature modules
 const DashboardView = lazy(() =>
@@ -94,6 +96,8 @@ const VALID_ROUTES = new Set([
   'ai-media',
   'ai-activity',
   'ai-settings',
+  'projects',
+  'products',
   'projects-products',
   'projects-products-new-project',
   'projects-products-new-product',
@@ -117,25 +121,46 @@ const VALID_ROUTES = new Set([
   'jobapplications',
   'contacts',
   'seo',
+  'seo-redirects',
+  'seo-analytics',
   'users',
   'audit',
   'system',
 ]);
 
-function getRouteFromLocation(location) {
-  // Support /admin/:routeKey
-  const segments = location.pathname.split('/').filter(Boolean);
-  if (segments[0] === 'admin') {
-    const route = (segments[1] || 'dashboard').toLowerCase();
-    if (VALID_ROUTES.has(route)) return route;
+const NESTED_MODULES = new Set([
+  'projects',
+  'products',
+  'services',
+  'blogs',
+  'pages',
+  'sliders',
+  'popups',
+  'gallery',
+  'careers',
+]);
+
+export function getRouteFromLocation(location) {
+  const segments = (location.pathname || '').split('/').filter(Boolean);
+  const offset = segments[0] === 'admin' ? 1 : 0;
+  const first = (segments[offset] || '').toLowerCase();
+  const second = (segments[offset + 1] || '').toLowerCase();
+  const third = segments[offset + 2] || '';
+
+  if (NESTED_MODULES.has(first) && (second === 'create' || (second === 'edit' && third))) {
+    return `${first}/${second}${third ? `/${third}` : ''}`;
   }
-  // Support direct hash routing
+
+  if (first && VALID_ROUTES.has(first)) {
+    return first;
+  }
+
   if (location.hash && location.hash.length > 1) {
-    const rawHash = location.hash.replace(/^#\/?/, '').split('/')[0].split('?')[0].toLowerCase();
-    if (VALID_ROUTES.has(rawHash)) return rawHash;
+    const rawHash = location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
+    const hashFirst = rawHash.split('/')[0];
+    if (VALID_ROUTES.has(hashFirst)) return rawHash;
   }
-  const rawPath = location.pathname.replace(/^\/+/, '').split('/')[0].split('?')[0].toLowerCase();
-  if (VALID_ROUTES.has(rawPath)) return rawPath;
+
   return 'dashboard';
 }
 
@@ -166,11 +191,25 @@ export function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAiDockOpen, setIsAiDockOpen] = useState(false);
 
   // Close mobile drawer on route changes
   useEffect(() => {
     setIsMobileOpen(false);
   }, [location.pathname, location.hash]);
+
+  // Global Ctrl+K shortcut for Global Search Palette
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleNavigate = (routeKey) => {
     setIsMobileOpen(false);
@@ -181,7 +220,7 @@ export function AppLayout() {
   const renderActiveView = () => {
     switch (currentRoute) {
       case 'dashboard':
-        return <DashboardView onNavigate={handleNavigate} />;
+        return <DashboardView onNavigate={handleNavigate} onOpenSearch={() => setIsSearchOpen(true)} />;
       case 'ai-studio':
       case 'ai-assistant':
       case 'ai-generator':
@@ -190,16 +229,46 @@ export function AppLayout() {
       case 'ai-activity':
       case 'ai-settings':
         return <AiStudioView initialTab={currentRoute} onNavigate={handleNavigate} />;
-      case 'projects-products':
+      case 'projects':
         return (
           <ProjectsProductsView
+            initialTypeFilter="project"
             onNavigate={handleNavigate}
             onEditItem={(item) => {
               setEditingPortfolioItem(item);
-              handleNavigate(item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project');
+              handleNavigate(
+                item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project'
+              );
             }}
           />
         );
+      case 'products':
+        return (
+          <ProjectsProductsView
+            initialTypeFilter="product"
+            onNavigate={handleNavigate}
+            onEditItem={(item) => {
+              setEditingPortfolioItem(item);
+              handleNavigate(
+                item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project'
+              );
+            }}
+          />
+        );
+      case 'projects-products':
+        return (
+          <ProjectsProductsView
+            initialTypeFilter="all"
+            onNavigate={handleNavigate}
+            onEditItem={(item) => {
+              setEditingPortfolioItem(item);
+              handleNavigate(
+                item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project'
+              );
+            }}
+          />
+        );
+      case 'projects/create':
       case 'projects-products-new-project':
         return (
           <ProjectProductFormView
@@ -209,6 +278,7 @@ export function AppLayout() {
             onNavigate={handleNavigate}
           />
         );
+      case 'products/create':
       case 'projects-products-new-product':
         return (
           <ProjectProductFormView
@@ -240,11 +310,7 @@ export function AppLayout() {
           />
         );
       case 'jobapplications':
-        return (
-          <JobApplicationsView
-            initialVacancyId={selectedVacancyForApplications}
-          />
-        );
+        return <JobApplicationsView initialVacancyId={selectedVacancyForApplications} />;
       case 'media':
         return <MediaView />;
       case 'sliders':
@@ -268,7 +334,11 @@ export function AppLayout() {
       case 'navigation':
         return <NavigationView />;
       case 'seo':
-        return <SEOView onNavigate={handleNavigate} />;
+        return <SEOView initialTab="dashboard" onNavigate={handleNavigate} />;
+      case 'seo-redirects':
+        return <SEOView initialTab="redirects" onNavigate={handleNavigate} />;
+      case 'seo-analytics':
+        return <SEOView initialTab="audit" onNavigate={handleNavigate} />;
       case 'users':
         return <UsersView />;
       case 'audit':
@@ -276,13 +346,12 @@ export function AppLayout() {
       case 'system':
         return <SystemView />;
       default:
-        return <DashboardView onNavigate={handleNavigate} />;
+        return <DashboardView onNavigate={handleNavigate} onOpenSearch={() => setIsSearchOpen(true)} />;
     }
   };
 
   return (
     <div className="app-layout">
-      {/* Mobile Drawer Backdrop */}
       {isMobileOpen && (
         <div
           className="sidebar-mobile-backdrop"
@@ -303,18 +372,33 @@ export function AppLayout() {
       <div className="main-wrapper">
         <Header
           currentRoute={currentRoute}
+          onNavigate={handleNavigate}
           onOpenProfile={() => setIsProfileOpen(true)}
           onToggleMobileSidebar={() => setIsMobileOpen((prev) => !prev)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          isAiDockOpen={isAiDockOpen}
+          onToggleAiDock={() => setIsAiDockOpen((prev) => !prev)}
         />
 
         <main className="page-content">
           <AdminErrorBoundary onReset={() => handleNavigate('dashboard')}>
-            <Suspense fallback={<AdminViewFallback />}>
-              {renderActiveView()}
-            </Suspense>
+            <Suspense fallback={<AdminViewFallback />}>{renderActiveView()}</Suspense>
           </AdminErrorBoundary>
         </main>
       </div>
+
+      {/* Persistent Right-Hand Collapsible AI Assistant Panel */}
+      <GlobalAiAssistantDock
+        isOpen={isAiDockOpen}
+        onClose={() => setIsAiDockOpen(false)}
+        onNavigate={handleNavigate}
+      />
+
+      <GlobalSearchPalette
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        onNavigate={handleNavigate}
+      />
 
       <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </div>

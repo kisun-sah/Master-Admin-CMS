@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   LayoutDashboard,
   FileText,
@@ -26,7 +26,6 @@ import {
   FileCheck,
   Camera,
   Layers,
-  SlidersHorizontal,
   Package,
   FolderPlus,
   PackagePlus,
@@ -35,160 +34,143 @@ import {
   LayoutGrid,
   Sparkles,
   Bot,
-  Wand2,
+  History as HistoryIcon,
+  ExternalLink,
+  ArrowRightLeft,
   BarChart3,
+  Wrench,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
-import { ThemeToggle } from '../common/ThemeToggle.jsx';
 
-// Central Navigation Structure Definition
-const NAVIGATION_GROUPS = [
+const STORAGE_GROUPS_KEY = 'kbr_crm_sidebar_groups_v1';
+const STORAGE_PARENTS_KEY = 'kbr_crm_sidebar_parents_v1';
+
+export const NAVIGATION_SECTIONS = [
   {
-    groupTitle: 'Overview',
+    id: 'overview',
+    title: 'OVERVIEW',
     items: [
-      {
-        id: 'dashboard',
-        key: 'dashboard',
-        label: 'Dashboard',
-        icon: LayoutDashboard,
-        hasSubmenu: false,
-      },
-      {
-        id: 'ai-studio-group',
-        label: 'AI Studio',
-        icon: Sparkles,
-        hasSubmenu: true,
-        submenus: [
-          { key: 'ai-studio', label: 'AI Dashboard', icon: Sparkles, perm: 'dashboard:read' },
-          { key: 'ai-assistant', label: 'AI Assistant', icon: Bot, perm: 'dashboard:read' },
-          { key: 'ai-generator', label: 'Content Generator', icon: Wand2, perm: 'dashboard:read' },
-          { key: 'ai-intelligence', label: 'CRM Intelligence', icon: BarChart3, perm: 'dashboard:read' },
-          { key: 'ai-media', label: 'Media Intelligence', icon: ImageIcon, perm: 'media:read' },
-          { key: 'ai-activity', label: 'AI Activity', icon: History, perm: 'dashboard:read' },
-          { key: 'ai-settings', label: 'AI Settings', icon: Settings, perm: 'settings:read' },
-        ],
-      },
+      { id: 'dashboard', key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard:read' },
     ],
   },
   {
-    groupTitle: 'Site Management',
+    id: 'ai-workspace',
+    title: 'AI WORKSPACE',
+    badge: 'AI',
     items: [
-      {
-        id: 'site-management',
-        label: 'Site Management',
-        icon: SlidersHorizontal,
-        hasSubmenu: true,
-        submenus: [
-          { key: 'settings', label: 'Site Settings', icon: Settings, perm: 'settings:read' },
-          { key: 'content-pillars', label: 'Content Pillars', icon: Layers, perm: 'settings:read' },
-        ],
-      },
+      { id: 'ai-studio', key: 'ai-studio', label: 'AI Studio', icon: Sparkles, perm: 'dashboard:read' },
+      { id: 'ai-assistant', key: 'ai-assistant', label: 'AI Assistant', icon: Bot, perm: 'dashboard:read' },
+      { id: 'ai-activity', key: 'ai-activity', label: 'AI Activity', icon: HistoryIcon, perm: 'dashboard:read' },
+      { id: 'ai-settings', key: 'ai-settings', label: 'AI Settings', icon: Settings, perm: 'settings:read' },
     ],
   },
   {
-    groupTitle: 'Content Engine',
+    id: 'website-management',
+    title: 'WEBSITE MANAGEMENT',
+    items: [
+      { id: 'settings', key: 'settings', label: 'Site Settings', icon: Settings, perm: 'settings:read' },
+      { id: 'navigation', key: 'navigation', label: 'Navigation', icon: Compass, perm: 'menus:read' },
+      { id: 'pages', key: 'pages', label: 'Pages', icon: FileText, perm: 'pages:read' },
+      { id: 'sliders', key: 'sliders', label: 'Sliders', icon: Sliders, perm: 'sliders:read' },
+      { id: 'popups', key: 'popups', label: 'Popups', icon: BellRing, perm: 'popups:read' },
+    ],
+  },
+  {
+    id: 'content-management',
+    title: 'CONTENT MANAGEMENT',
     items: [
       {
-        id: 'projects-products-group',
-        label: 'Projects & Products',
+        id: 'projects-submenu',
+        key: 'projects',
+        label: 'Projects',
+        icon: LayoutGrid,
+        perm: 'services:read',
+        submenus: [
+          { key: 'projects', label: 'All Projects', icon: LayoutGrid, perm: 'services:read' },
+          { key: 'projects/create', label: 'Create Project', icon: FolderPlus, perm: 'services:create' },
+        ],
+      },
+      {
+        id: 'products-submenu',
+        key: 'products',
+        label: 'Products',
         icon: Package,
-        hasSubmenu: true,
+        perm: 'services:read',
         submenus: [
-          { key: 'projects-products', label: 'All Projects & Products', icon: LayoutGrid, perm: 'pages:read' },
-          { key: 'projects-products-new-project', label: 'Add New Project', icon: FolderPlus, perm: 'pages:write' },
-          { key: 'projects-products-new-product', label: 'Add New Product', icon: PackagePlus, perm: 'pages:write' },
-          { key: 'projects-products-categories', label: 'Categories', icon: Tag, perm: 'pages:read' },
-          { key: 'projects-products-technologies', label: 'Technologies', icon: Cpu, perm: 'pages:read' },
+          { key: 'products', label: 'All Products', icon: Package, perm: 'services:read' },
+          { key: 'products/create', label: 'Create Product', icon: PackagePlus, perm: 'services:create' },
         ],
       },
-      {
-        id: 'content-engine',
-        label: 'Content Engine',
-        icon: Layers,
-        hasSubmenu: true,
-        submenus: [
-          { key: 'pages', label: 'Pages & Blocks', icon: FileText, perm: 'pages:read' },
-          { key: 'services', label: 'Services', icon: Briefcase, perm: 'services:read' },
-          { key: 'blogs', label: 'Blogs & Articles', icon: BookOpen, perm: 'blogs:read' },
-          { key: 'gallery', label: 'Organization Gallery', icon: Camera, perm: 'gallery:read' },
-          { key: 'media', label: 'Media Library', icon: ImageIcon, perm: 'media:read' },
-          { key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote, perm: 'testimonials:read' },
-          { key: 'team', label: 'Team Members', icon: Users, perm: 'team:read' },
-          { key: 'partners', label: 'Partners / Clients', icon: Building, perm: 'partners:read' },
-          { key: 'faqs', label: 'FAQs', icon: HelpCircle, perm: 'faqs:read' },
-          {
-            key: 'navigation',
-            label: 'Navigation Menus',
-            icon: Compass,
-            perm: 'menus:read',
-            dividerLabel: 'Website Components',
-          },
-          { key: 'sliders', label: 'Sliders & Banners', icon: Sliders, perm: 'sliders:read' },
-          { key: 'popups', label: 'Popups & Alerts', icon: BellRing, perm: 'popups:read' },
-        ],
-      },
+      { id: 'services', key: 'services', label: 'Services', icon: Briefcase, perm: 'services:read' },
+      { id: 'blogs', key: 'blogs', label: 'Blogs & Articles', icon: BookOpen, perm: 'blogs:read' },
+      { id: 'projects-products-categories', key: 'projects-products-categories', label: 'Categories', icon: Tag, perm: 'services:read' },
+      { id: 'projects-products-technologies', key: 'projects-products-technologies', label: 'Technologies', icon: Cpu, perm: 'services:read' },
     ],
   },
   {
-    groupTitle: 'Recruitment',
+    id: 'media-brand',
+    title: 'MEDIA & BRAND',
     items: [
-      {
-        id: 'recruitment',
-        label: 'Recruitment',
-        icon: GraduationCap,
-        hasSubmenu: true,
-        submenus: [
-          { key: 'careers', label: 'Job Vacancies', icon: GraduationCap, perm: 'careers:read' },
-          { key: 'jobapplications', label: 'Job Applications', icon: FileCheck, perm: 'jobapplications:read' },
-        ],
-      },
+      { id: 'media', key: 'media', label: 'Media Library', icon: ImageIcon, perm: 'media:read' },
+      { id: 'gallery', key: 'gallery', label: 'Organization Gallery', icon: Camera, perm: 'gallery:read' },
+      { id: 'testimonials', key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote, perm: 'testimonials:read' },
+      { id: 'team', key: 'team', label: 'Team Members', icon: Users, perm: 'team:read' },
+      { id: 'partners', key: 'partners', label: 'Partners', icon: Building, perm: 'partners:read' },
     ],
   },
   {
-    groupTitle: 'Inquiries & SEO',
+    id: 'engagement',
+    title: 'ENGAGEMENT',
     items: [
-      {
-        id: 'inquiries-seo',
-        label: 'Inquiries & SEO',
-        icon: Search,
-        hasSubmenu: true,
-        submenus: [
-          { key: 'contacts', label: 'Contact Submissions', icon: Inbox, perm: 'contacts:read' },
-          { key: 'seo', label: 'SEO Health & Redirects', icon: Search, perm: 'seo:read' },
-        ],
-      },
+      { id: 'faqs', key: 'faqs', label: 'FAQs', icon: HelpCircle, perm: 'faqs:read' },
+      { id: 'contacts', key: 'contacts', label: 'Inquiries & Contacts', icon: Inbox, perm: 'contacts:read' },
     ],
   },
   {
-    groupTitle: 'Governance & System',
+    id: 'recruitment',
+    title: 'RECRUITMENT',
     items: [
-      {
-        id: 'governance-system',
-        label: 'Governance & System',
-        icon: ShieldCheck,
-        hasSubmenu: true,
-        submenus: [
-          { key: 'users', label: 'Users & Roles', icon: ShieldCheck, perm: 'users:read' },
-          { key: 'audit', label: 'Audit Logs', icon: History, perm: 'audit:read' },
-          { key: 'system', label: 'System Health', icon: Activity, perm: 'system:read' },
-        ],
-      },
+      { id: 'careers', key: 'careers', label: 'Jobs', icon: GraduationCap, perm: 'careers:read' },
+      { id: 'jobapplications', key: 'jobapplications', label: 'Applications', icon: FileCheck, perm: 'jobapplications:read' },
+    ],
+  },
+  {
+    id: 'seo-marketing',
+    title: 'SEO & MARKETING',
+    items: [
+      { id: 'seo', key: 'seo', label: 'SEO Management', icon: Search, perm: 'seo:read' },
+      { id: 'seo-redirects', key: 'seo-redirects', label: 'Redirects', icon: ArrowRightLeft, perm: 'seo:read' },
+      { id: 'seo-analytics', key: 'seo-analytics', label: 'Analytics', icon: BarChart3, perm: 'seo:read' },
+    ],
+  },
+  {
+    id: 'system-governance',
+    title: 'SYSTEM & GOVERNANCE',
+    items: [
+      { id: 'users', key: 'users', label: 'Users & Roles', icon: ShieldCheck, perm: 'users:read' },
+      { id: 'audit', key: 'audit', label: 'Audit Logs', icon: History, perm: 'audit:read' },
+      { id: 'system', key: 'system', label: 'System Health', icon: Activity, perm: 'system:read' },
+      { id: 'content-pillars', key: 'content-pillars', label: 'System Settings', icon: Wrench, perm: 'settings:read' },
     ],
   },
 ];
 
-// Map each route to its parent menu id
-const ROUTE_TO_PARENT_MAP = {};
-NAVIGATION_GROUPS.forEach((group) => {
-  group.items.forEach((item) => {
-    if (item.hasSubmenu && item.submenus) {
-      item.submenus.forEach((sub) => {
-        ROUTE_TO_PARENT_MAP[sub.key] = item.id;
-      });
-    }
-  });
-});
+export function resolvePublicWebsiteUrl(settings) {
+  const configured = (settings?.seoDefaults?.siteUrl || settings?.seoDefaults?.canonicalBase || '').trim();
+  if (configured && !/^https?:\/\/example\.com\/?$/i.test(configured)) {
+    return configured.startsWith('http') ? configured : `https://${configured}`;
+  }
+  return typeof window !== 'undefined' ? `${window.location.origin}/` : '/';
+}
+
+function readStoredMap(storageKey, fallback) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return fallback;
+}
 
 export function Sidebar({
   currentRoute,
@@ -201,48 +183,95 @@ export function Sidebar({
   const { user, logout, hasPermission } = useAuth();
   const { settings } = useSettings();
   const [logoFailed, setLogoFailed] = useState(false);
+  const [navFilter, setNavFilter] = useState('');
 
-  // Track currently expanded parent menu (accordion mode: only one parent expanded at a time)
-  const [expandedParent, setExpandedParent] = useState(() => ROUTE_TO_PARENT_MAP[currentRoute] || null);
+  const [expandedGroups, setExpandedGroups] = useState(() =>
+    readStoredMap(STORAGE_GROUPS_KEY, {
+      overview: true,
+      'ai-workspace': true,
+      'website-management': true,
+      'content-management': true,
+      'media-brand': false,
+      engagement: false,
+      recruitment: false,
+      'seo-marketing': false,
+      'system-governance': false,
+    })
+  );
 
-  // When currentRoute changes (e.g. direct URL, refresh, or back/forward navigation),
-  // automatically synchronize and expand the corresponding parent menu
-  useEffect(() => {
-    const parentId = ROUTE_TO_PARENT_MAP[currentRoute];
-    if (parentId) {
-      setExpandedParent(parentId);
-    }
+  const [expandedSubmenus, setExpandedSubmenus] = useState(() =>
+    readStoredMap(STORAGE_PARENTS_KEY, {
+      'projects-submenu': false,
+      'products-submenu': false,
+    })
+  );
+
+  const normalizedRoute = useMemo(() => {
+    const clean = (currentRoute || 'dashboard').toLowerCase();
+    if (clean === 'projects-products' || clean === 'projects-products-new-project') return 'projects';
+    if (clean === 'projects-products-new-product') return 'products';
+    return clean;
   }, [currentRoute]);
 
-  // Reset logo error state when settings change
   useEffect(() => {
     setLogoFailed(false);
   }, [settings?.logo, settings?.favicon]);
 
-  // Handle clicking a parent menu item
-  const handleParentClick = (parentItem) => {
-    if (collapsed) {
-      // If sidebar is collapsed, expand it and open this menu
-      if (onToggleCollapse) onToggleCollapse();
-      setExpandedParent(parentItem.id);
-      return;
-    }
+  // Automatically ensure active group & parent submenu are expanded on navigation
+  useEffect(() => {
+    NAVIGATION_SECTIONS.forEach((section) => {
+      const hasMatch = section.items.some((item) => {
+        if (item.key === normalizedRoute || normalizedRoute.startsWith(`${item.key}/`)) return true;
+        if (item.submenus) {
+          return item.submenus.some((sub) => sub.key === normalizedRoute);
+        }
+        return false;
+      });
+      if (hasMatch) {
+        setExpandedGroups((prev) => {
+          if (prev[section.id]) return prev;
+          const next = { ...prev, [section.id]: true };
+          try { localStorage.setItem(STORAGE_GROUPS_KEY, JSON.stringify(next)); } catch {}
+          return next;
+        });
+        section.items.forEach((item) => {
+          if (item.submenus?.some((sub) => sub.key === normalizedRoute || normalizedRoute.startsWith(`${item.key}/`))) {
+            setExpandedSubmenus((prev) => {
+              if (prev[item.id]) return prev;
+              const next = { ...prev, [item.id]: true };
+              try { localStorage.setItem(STORAGE_PARENTS_KEY, JSON.stringify(next)); } catch {}
+              return next;
+            });
+          }
+        });
+      }
+    });
+  }, [normalizedRoute]);
 
-    // Toggle: if already open, close it; otherwise open it and close previous
-    setExpandedParent((prev) => (prev === parentItem.id ? null : parentItem.id));
+  const toggleGroup = (groupId) => {
+    setExpandedGroups((prev) => {
+      const next = { ...prev, [groupId]: !prev[groupId] };
+      try { localStorage.setItem(STORAGE_GROUPS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
   };
 
-  // Handle direct item click (Dashboard)
-  const handleDirectItemClick = (key) => {
+  const toggleSubmenu = (itemId) => {
+    if (collapsed && onToggleCollapse) onToggleCollapse();
+    setExpandedSubmenus((prev) => {
+      const next = { ...prev, [itemId]: !prev[itemId] };
+      try { localStorage.setItem(STORAGE_PARENTS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const handleSelectRoute = (key) => {
     if (onCloseMobile) onCloseMobile();
     onNavigate(key);
   };
 
-  // Handle submenu item click
-  const handleSubItemClick = (subKey) => {
-    if (onCloseMobile) onCloseMobile();
-    onNavigate(subKey);
-  };
+  const publicWebsiteUrl = resolvePublicWebsiteUrl(settings);
+  const query = navFilter.trim().toLowerCase();
 
   return (
     <aside
@@ -253,18 +282,15 @@ export function Sidebar({
     >
       {/* Brand Header */}
       <div className="sidebar-header">
-        {!collapsed && (
-          <div
-            className="brand-title"
-            style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}
-          >
+        {!collapsed ? (
+          <div className="brand-title" style={{ overflow: 'hidden' }}>
             {settings?.logo && !logoFailed ? (
               <img
                 src={settings.logo}
-                alt={settings?.siteName || 'Logo'}
+                alt={settings?.siteName || 'KBR Digital Solution'}
                 style={{
-                  maxHeight: '34px',
-                  maxWidth: '120px',
+                  maxHeight: '30px',
+                  maxWidth: '110px',
                   objectFit: 'contain',
                   borderRadius: '4px',
                   display: 'block',
@@ -273,7 +299,7 @@ export function Sidebar({
               />
             ) : (
               <div className="brand-badge">
-                {settings?.siteName ? settings.siteName.trim().charAt(0).toUpperCase() : 'M'}
+                {settings?.siteName ? settings.siteName.trim().charAt(0).toUpperCase() : 'K'}
               </div>
             )}
             <span
@@ -281,42 +307,16 @@ export function Sidebar({
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
-                maxWidth: '120px',
+                maxWidth: '126px',
               }}
-              title={settings?.siteName || 'Master CMS'}
+              title={settings?.siteName || 'KBR Digital Solution'}
             >
-              {settings?.siteName || 'Master CMS'}
+              {settings?.siteName || 'KBR Digital'}
             </span>
           </div>
-        )}
-
-        {collapsed && (
-          <div
-            style={{
-              margin: '0 auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {(settings?.favicon || settings?.logo) && !logoFailed ? (
-              <img
-                src={settings?.favicon || settings?.logo}
-                alt={settings?.siteName || 'Icon'}
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  objectFit: 'contain',
-                  borderRadius: 'var(--radius-sm)',
-                  display: 'block',
-                }}
-                onError={() => setLogoFailed(true)}
-              />
-            ) : (
-              <div className="brand-badge">
-                {settings?.siteName ? settings.siteName.trim().charAt(0).toUpperCase() : 'M'}
-              </div>
-            )}
+        ) : (
+          <div className="brand-badge" style={{ margin: '0 auto' }}>
+            {settings?.siteName ? settings.siteName.trim().charAt(0).toUpperCase() : 'K'}
           </div>
         )}
 
@@ -327,227 +327,222 @@ export function Sidebar({
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
         </button>
       </div>
 
-      {/* Above Menu Options: User & Role Banner */}
-      {!collapsed && user && (
-        <div className="sidebar-user-section">
-          <div className="sidebar-user-avatar">
-            {user.displayName ? user.displayName.charAt(0).toUpperCase() : 'U'}
-            <span className="user-online-dot" title="Active session" />
-          </div>
-          <div className="sidebar-user-details">
-            <div className="sidebar-user-name" title={user.displayName}>
-              {user.displayName || 'Administrator'}
-            </div>
-            <div className="sidebar-user-role-wrap">
-              <span className="sidebar-role-badge">
-                {user.role || 'Admin'}
-              </span>
-            </div>
+      {/* Sidebar Search Filter */}
+      {!collapsed && (
+        <div className="sidebar-search-box">
+          <div className="sidebar-search-input-wrap">
+            <Search size={14} color="#64748B" style={{ flexShrink: 0 }} />
+            <input
+              type="text"
+              className="sidebar-search-input"
+              placeholder="Filter menu..."
+              value={navFilter}
+              onChange={(e) => setNavFilter(e.target.value)}
+              aria-label="Filter navigation menu"
+            />
           </div>
         </div>
       )}
 
-      {collapsed && user && (
-        <div
-          className="sidebar-user-section collapsed"
-          title={`${user.displayName || 'User'} (${user.role || 'Admin'})`}
-        >
-          <div className="sidebar-user-avatar">
-            {user.displayName ? user.displayName.charAt(0).toUpperCase() : 'U'}
-            <span className="user-online-dot" />
-          </div>
-        </div>
-      )}
-
-      {/* Navigation Groups */}
-      <nav className="sidebar-nav">
-        {NAVIGATION_GROUPS.map((group, gIdx) => {
-          // Filter items by permission
-          const visibleItems = group.items
+      {/* Independent Scrollable Navigation */}
+      <nav className="sidebar-nav" aria-label="Primary CRM Navigation">
+        {NAVIGATION_SECTIONS.map((section) => {
+          const permittedItems = section.items
             .map((item) => {
-              if (item.hasSubmenu) {
-                const allowedSubmenus = item.submenus.filter(
-                  (sub) => !sub.perm || hasPermission(sub.perm)
-                );
-                return { ...item, submenus: allowedSubmenus };
-              }
-              return item;
+              if (!item.submenus) return item;
+              const allowedSubs = item.submenus.filter((s) => !s.perm || hasPermission(s.perm));
+              return { ...item, submenus: allowedSubs };
             })
             .filter((item) => {
-              if (item.hasSubmenu) return item.submenus.length > 0;
-              return !item.perm || hasPermission(item.perm);
+              if (item.submenus && item.submenus.length === 0) return false;
+              if (item.perm && !hasPermission(item.perm)) return false;
+              if (!query) return true;
+              const labelMatches = item.label.toLowerCase().includes(query);
+              const subMatches = item.submenus?.some((s) => s.label.toLowerCase().includes(query));
+              return labelMatches || subMatches;
             });
 
-          if (visibleItems.length === 0) return null;
+          if (permittedItems.length === 0) return null;
+
+          const isGroupExpanded = query ? true : expandedGroups[section.id] !== false;
 
           return (
-            <div key={gIdx} className="nav-group-section">
-              {!collapsed && <div className="nav-group-title">{group.groupTitle}</div>}
+            <div key={section.id} className="nav-group-section">
+              {!collapsed && (
+                <button
+                  type="button"
+                  className="nav-group-header-btn"
+                  onClick={() => toggleGroup(section.id)}
+                  aria-expanded={isGroupExpanded}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>{section.title}</span>
+                    {section.badge && <span className="nav-ai-pill">{section.badge}</span>}
+                  </span>
+                  <ChevronDown
+                    size={13}
+                    style={{
+                      transform: isGroupExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.18s ease',
+                    }}
+                  />
+                </button>
+              )}
 
-              {visibleItems.map((item) => {
-                const Icon = item.icon;
+              {(collapsed || isGroupExpanded) &&
+                permittedItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    normalizedRoute === item.key ||
+                    (item.key !== 'dashboard' &&
+                      item.key !== 'seo' &&
+                      normalizedRoute.startsWith(`${item.key}/`));
 
-                // 1. Direct Item (e.g. Dashboard)
-                if (!item.hasSubmenu) {
-                  const isActive = currentRoute === item.key;
+                  if (item.submenus && !collapsed) {
+                    const isSubOpen = query ? true : !!expandedSubmenus[item.id];
+                    const hasActiveSub = item.submenus.some((s) => s.key === normalizedRoute) || isActive;
+
+                    return (
+                      <div key={item.id}>
+                        <button
+                          type="button"
+                          className={`nav-parent-btn ${isSubOpen ? 'expanded' : ''} ${
+                            hasActiveSub ? 'active-parent' : ''
+                          }`}
+                          onClick={() => toggleSubmenu(item.id)}
+                          aria-expanded={isSubOpen}
+                        >
+                          <Icon size={17} className="parent-icon" />
+                          <span style={{ flex: 1 }}>{item.label}</span>
+                          <ChevronDown size={14} className={`parent-chevron ${isSubOpen ? 'rotated' : ''}`} />
+                        </button>
+
+                        <div className={`nav-submenu-wrapper ${isSubOpen ? 'expanded' : ''}`}>
+                          <div className="nav-submenu-inner">
+                            <ul className="nav-submenu-list">
+                              {item.submenus.map((sub) => {
+                                const SubIcon = sub.icon;
+                                const isSubActive = normalizedRoute === sub.key;
+                                return (
+                                  <li key={sub.key}>
+                                    <button
+                                      type="button"
+                                      className={`nav-subitem-btn ${isSubActive ? 'active' : ''}`}
+                                      onClick={() => handleSelectRoute(sub.key)}
+                                      aria-current={isSubActive ? 'page' : undefined}
+                                    >
+                                      <SubIcon size={14} style={{ flexShrink: 0 }} />
+                                      <span>{sub.label}</span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <button
                       type="button"
                       key={item.id}
                       className={`nav-item ${isActive ? 'active' : ''}`}
-                      onClick={() => handleDirectItemClick(item.key)}
+                      onClick={() => handleSelectRoute(item.key)}
                       title={collapsed ? item.label : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       style={{
                         justifyContent: collapsed ? 'center' : 'flex-start',
-                        padding: collapsed ? '10px 0' : '9px 12px',
+                        padding: collapsed ? '10px 0' : '8.5px 11px',
                       }}
                     >
-                      <Icon size={18} />
-                      {!collapsed && <span>{item.label}</span>}
-                    </button>
-                  );
-                }
-
-                // 2. Parent Menu with Collapsible Submenu
-                const isExpanded = expandedParent === item.id;
-                const hasActiveChild = item.submenus.some((sub) => sub.key === currentRoute);
-
-                return (
-                  <div key={item.id} className="nav-parent-wrapper">
-                    <button
-                      type="button"
-                      className={`nav-parent-btn ${isExpanded ? 'expanded' : ''} ${
-                        hasActiveChild ? 'active-parent' : ''
-                      }`}
-                      onClick={() => handleParentClick(item)}
-                      title={collapsed ? item.label : undefined}
-                      aria-expanded={isExpanded}
-                      aria-controls={`submenu-${item.id}`}
-                      style={{
-                        justifyContent: collapsed ? 'center' : 'flex-start',
-                        padding: collapsed ? '10px 0' : '9px 12px',
-                      }}
-                    >
-                      <Icon size={18} className="parent-icon" />
+                      <Icon size={17} style={{ flexShrink: 0 }} />
                       {!collapsed && (
-                        <>
-                          <span style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
-                          <ChevronDown
-                            size={16}
-                            className={`parent-chevron ${isExpanded ? 'rotated' : ''}`}
-                          />
-                        </>
+                        <span
+                          style={{
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {item.label}
+                        </span>
                       )}
                     </button>
-
-                    {/* Smooth Collapsible Submenu */}
-                    {!collapsed && (
-                      <div
-                        id={`submenu-${item.id}`}
-                        className={`nav-submenu-wrapper ${isExpanded ? 'expanded' : ''}`}
-                        aria-hidden={!isExpanded}
-                      >
-                        <div className="nav-submenu-inner">
-                          <ul className="nav-submenu-list">
-                            {item.submenus.map((sub) => {
-                              const SubIcon = sub.icon;
-                              const isSubActive = currentRoute === sub.key;
-
-                              return (
-                                <React.Fragment key={sub.key}>
-                                  {sub.dividerLabel && (
-                                    <li className="nav-submenu-divider">
-                                      <span className="nav-submenu-divider-text">
-                                        {sub.dividerLabel}
-                                      </span>
-                                    </li>
-                                  )}
-                                  <li>
-                                    <button
-                                      type="button"
-                                      className={`nav-subitem-btn ${isSubActive ? 'active' : ''}`}
-                                      onClick={() => handleSubItemClick(sub.key)}
-                                      aria-current={isSubActive ? 'page' : undefined}
-                                      title={sub.label}
-                                    >
-                                      <SubIcon size={15} style={{ flexShrink: 0 }} />
-                                      <span
-                                        style={{
-                                          whiteSpace: 'nowrap',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          textAlign: 'left',
-                                          flex: 1,
-                                        }}
-                                      >
-                                        {sub.label}
-                                      </span>
-                                    </button>
-                                  </li>
-                                </React.Fragment>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           );
         })}
       </nav>
 
-      {/* Footer Profile & Theme Strip */}
+      {/* Bottom Sticky Public Website CTA + Account Controls */}
       <div
-        className="sidebar-footer"
         style={{
-          borderTop: '1px solid var(--border)',
-          padding: collapsed ? '12px 6px' : '12px 14px',
+          borderTop: '1px solid var(--sidebar-border)',
+          padding: collapsed ? '10px 8px' : '12px',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
-          gap: '8px',
-          flexWrap: collapsed ? 'nowrap' : 'nowrap',
+          flexDirection: 'column',
+          gap: '10px',
+          background: 'rgba(0, 0, 0, 0.16)',
+          flexShrink: 0,
         }}
       >
-        {!collapsed ? (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <ThemeToggle variant="segmented" />
+        <a
+          href={publicWebsiteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="sidebar-public-btn"
+          title="View Public Website"
+        >
+          <ExternalLink size={15} style={{ flexShrink: 0 }} />
+          {!collapsed && <span>View Public Website</span>}
+        </a>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: collapsed ? 'center' : 'space-between',
+            gap: '8px',
+          }}
+        >
+          {!collapsed && user && (
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: '#FFFFFF',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {user.displayName || 'Administrator'}
+              </div>
+              <div style={{ fontSize: '10.5px', color: 'var(--sidebar-muted)', textTransform: 'uppercase' }}>
+                {user.role || 'Admin'}
+              </div>
             </div>
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={logout}
-              title="Sign Out"
-              style={{ color: 'var(--danger)' }}
-              aria-label="Sign Out"
-            >
-              <LogOut size={18} />
-            </button>
-          </>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-            <ThemeToggle variant="dropdown" />
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={logout}
-              title="Sign Out"
-              style={{ color: 'var(--danger)' }}
-              aria-label="Sign Out"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
-        )}
+          )}
+
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={logout}
+            title="Sign Out"
+            aria-label="Sign Out"
+            style={{ color: '#F87171' }}
+          >
+            <LogOut size={17} />
+          </button>
+        </div>
       </div>
     </aside>
   );

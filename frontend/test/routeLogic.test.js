@@ -31,18 +31,35 @@ const VALID_ROUTES = new Set([
   'system',
 ]);
 
+const NESTED_MODULES = new Set([
+  'projects',
+  'products',
+  'services',
+  'blogs',
+  'pages',
+  'sliders',
+  'popups',
+  'gallery',
+  'careers',
+]);
+
 function getRouteFromLocation(location) {
-  const segments = location.pathname.split('/').filter(Boolean);
-  if (segments[0] === 'admin') {
-    const route = (segments[1] || 'dashboard').toLowerCase();
-    if (VALID_ROUTES.has(route)) return route;
+  const segments = (location.pathname || '').split('/').filter(Boolean);
+  const offset = segments[0] === 'admin' ? 1 : 0;
+  const first = (segments[offset] || '').toLowerCase();
+  const second = (segments[offset + 1] || '').toLowerCase();
+  const third = segments[offset + 2] || '';
+
+  if (NESTED_MODULES.has(first) && (second === 'create' || (second === 'edit' && third))) {
+    return `${first}/${second}${third ? `/${third}` : ''}`;
   }
+
+  if (first && VALID_ROUTES.has(first)) return first;
   if (location.hash && location.hash.length > 1) {
-    const rawHash = location.hash.replace(/^#\/?/, '').split('/')[0].split('?')[0].toLowerCase();
-    if (VALID_ROUTES.has(rawHash)) return rawHash;
+    const rawHash = location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
+    const hashFirst = rawHash.split('/')[0];
+    if (VALID_ROUTES.has(hashFirst)) return rawHash;
   }
-  const rawPath = location.pathname.replace(/^\/+/, '').split('/')[0].split('?')[0].toLowerCase();
-  if (VALID_ROUTES.has(rawPath)) return rawPath;
   return 'dashboard';
 }
 
@@ -79,4 +96,9 @@ test('Route parser falls back to dashboard on root /admin or /', () => {
 test('Route parser safely falls back to dashboard on invalid/unknown paths', () => {
   assert.equal(getRouteFromLocation({ pathname: '/admin/invalid-xyz-route', hash: '' }), 'dashboard');
   assert.equal(getRouteFromLocation({ pathname: '/nonexistent', hash: '' }), 'dashboard');
+});
+
+test('Route parser resolves nested create and edit routes under /admin', () => {
+  assert.equal(getRouteFromLocation({ pathname: '/admin/projects/create', hash: '' }), 'projects/create');
+  assert.equal(getRouteFromLocation({ pathname: '/admin/blogs/edit/6741a2b3', hash: '' }), 'blogs/edit/6741a2b3');
 });

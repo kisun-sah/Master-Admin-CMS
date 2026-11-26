@@ -26,7 +26,7 @@ import {
   Check,
 } from 'lucide-react';
 
-export function ProjectsProductsView({ onNavigate, onEditItem }) {
+export function ProjectsProductsView({ onNavigate, onEditItem, initialTypeFilter = 'all' }) {
   const { addToast } = useAuth();
   const [items, setItems] = useState([]);
   const [stats, setStats] = useState(null);
@@ -38,7 +38,12 @@ export function ProjectsProductsView({ onNavigate, onEditItem }) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState(initialTypeFilter || 'all');
+
+  useEffect(() => {
+    setTypeFilter(initialTypeFilter || 'all');
+    setPage(1);
+  }, [initialTypeFilter]);
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 

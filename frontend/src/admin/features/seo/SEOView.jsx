@@ -31,9 +31,13 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 
-export function SEOView({ onNavigate }) {
+export function SEOView({ onNavigate, initialTab = 'dashboard' }) {
   const { addToast } = useAuth();
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'audit' | 'redirects' | 'settings'
+  const [activeTab, setActiveTab] = useState(initialTab || 'dashboard'); // 'dashboard' | 'audit' | 'redirects' | 'settings'
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
 
   // --- Health & Dashboard State ---
   const [seoHealth, setSeoHealth] = useState(null);
