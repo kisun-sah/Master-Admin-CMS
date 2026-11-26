@@ -22,6 +22,7 @@ import careerRoutes from './careerRoutes.js';
 import jobApplicationRoutes from './jobApplicationRoutes.js';
 import galleryRoutes from './galleryRoutes.js';
 import portfolioRoutes from './portfolioRoutes.js';
+import aiRoutes from './aiRoutes.js';
 import publicRoutes from './publicRoutes.js';
 
 const router = express.Router();
@@ -50,6 +51,7 @@ router.use('/navigation', navigationRoutes);
 router.use('/users', usersRoutes);
 router.use('/audit', auditRoutes);
 router.use('/system', systemRoutes);
+router.use('/ai', aiRoutes);
 router.use('/public', publicRoutes);
 
 export default router;

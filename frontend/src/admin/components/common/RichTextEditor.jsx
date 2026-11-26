@@ -47,8 +47,10 @@ import {
   Palette,
   Trash2,
   Plus,
+  Sparkles,
 } from 'lucide-react';
 import { MediaPickerModal } from './MediaPickerModal.jsx';
+import { AiWritingPanel } from './AiWritingPanel.jsx';
 import { resolveMediaUrl } from '../../lib/api.js';
 import './RichTextEditor.css';
 
@@ -137,10 +139,14 @@ export function RichTextEditor({
   value = '',
   onChange,
   placeholder = 'Write your article content here...',
+  enableAiAssistant = false,
+  articleContext = {},
+  onApplyMetadata = null,
   renderToolbarEnd = null,
   onEditorReady = null,
 }) {
   const [isMediaOpen, setIsMediaOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
   const [mediaMode, setMediaMode] = useState('insert'); // 'insert' | 'replace'
   const [activePopover, setActivePopover] = useState(null); // null | 'link' | 'color' | 'highlight'
   const [linkUrl, setLinkUrl] = useState('');
@@ -594,12 +600,39 @@ export function RichTextEditor({
           </button>
         </div>
 
-        {renderToolbarEnd && (
+        {(enableAiAssistant || renderToolbarEnd) && (
           <div className="rte-toolbar-group" style={{ marginLeft: 'auto', borderRight: 'none' }}>
-            {renderToolbarEnd(editor)}
+            {enableAiAssistant && (
+              <button
+                type="button"
+                className={`rte-btn ${isAiOpen ? 'is-active' : ''}`}
+                onClick={() => setIsAiOpen((prev) => !prev)}
+                title="Open Gemini AI Writing Assistant"
+                aria-label="Gemini AI Writing Assistant"
+                style={{
+                  background: isAiOpen ? '#6D28D9' : 'rgba(109, 40, 217, 0.1)',
+                  color: isAiOpen ? '#FFFFFF' : '#6D28D9',
+                  fontWeight: 600,
+                  padding: '0 10px',
+                }}
+              >
+                <Sparkles size={14} /> AI Assistant
+              </button>
+            )}
+            {renderToolbarEnd?.(editor)}
           </div>
         )}
       </div>
+
+      {/* Gemini AI Writing Assistant Drawer */}
+      {enableAiAssistant && isAiOpen && (
+        <AiWritingPanel
+          editor={editor}
+          articleContext={articleContext}
+          onApplyMetadata={onApplyMetadata}
+          onClose={() => setIsAiOpen(false)}
+        />
+      )}
 
       {/* Color Popover */}
       {activePopover === 'color' && (

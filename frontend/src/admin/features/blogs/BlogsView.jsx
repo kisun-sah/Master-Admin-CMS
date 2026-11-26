@@ -396,6 +396,25 @@ export function BlogsView() {
               value={formData.body}
               onChange={(html) => setFormData((prev) => ({ ...prev, body: html }))}
               placeholder="Write or format your article using the visual editor..."
+              enableAiAssistant={true}
+              articleContext={{
+                title: formData.title,
+                excerpt: formData.excerpt,
+                featuredImage: formData.featuredImage,
+              }}
+              onApplyMetadata={(meta) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  excerpt: meta.excerpt || prev.excerpt,
+                  tags: Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags.join(', ') : prev.tags,
+                  seo: {
+                    ...(prev.seo || {}),
+                    title: meta.seoTitle || prev.seo?.title || '',
+                    metaDescription: meta.metaDescription || prev.seo?.metaDescription || '',
+                  },
+                }));
+                addToast('AI SEO & excerpt suggestions applied. Click Save Article to persist.', 'success');
+              }}
             />
           </div>
 

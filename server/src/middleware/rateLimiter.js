@@ -27,3 +27,17 @@ export const publicApiRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+export const aiRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 30,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMIT_EXCEEDED',
+      message: 'Too many AI requests. Please wait a moment and try again.',
+    },
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
