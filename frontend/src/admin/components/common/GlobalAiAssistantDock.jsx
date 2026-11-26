@@ -2,21 +2,22 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, Sparkles, X, Maximize2, Wand2, Loader2 } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { AiTaskApprovalCard } from './AiTaskApprovalCard.jsx';
 
 const QUICK_PROMPTS = [
+  'Find all published blogs',
   'Show me all draft projects',
-  'How many products and blogs are published?',
-  'Check SEO metadata gaps across modules',
+  'Create a new popup announcing our services',
 ];
 
-export function GlobalAiAssistantDock({ isOpen, onClose, onNavigate, inline = false }) {
+export function GlobalAiAssistantDock({ isOpen, onClose, onNavigate, inline = false, activeContext = null }) {
   const { addToast } = useAuth();
   const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
       content:
-        'Hi! I am your KBR CRM AI Assistant. Ask about live CRM counts, find records, or launch AI-assisted content creation.',
+        'Hi! I am your KBR CRM AI Assistant. Ask for live CRM queries, or instruct me to create, update, or delete records with your explicit approval.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -41,6 +42,7 @@ export function GlobalAiAssistantDock({ isOpen, onClose, onNavigate, inline = fa
       const res = await api.post('/ai/assistant/chat', {
         conversationId,
         message: text,
+        activeContext,
       });
       if (res.success && res.data) {
         if (res.data.conversation?._id) {
@@ -52,6 +54,7 @@ export function GlobalAiAssistantDock({ isOpen, onClose, onNavigate, inline = fa
             role: 'assistant',
             content: res.data.reply,
             toolsUsed: res.data.toolsUsed || [],
+            pendingAction: res.data.pendingAction || null,
           },
         ]);
       }
@@ -218,6 +221,7 @@ export function GlobalAiAssistantDock({ isOpen, onClose, onNavigate, inline = fa
             }}
           >
             {msg.content}
+            {msg.pendingAction && <AiTaskApprovalCard initialTask={msg.pendingAction} compact />}
             {msg.toolsUsed?.length > 0 && (
               <div style={{ marginTop: '6px', display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                 {msg.toolsUsed.map((t, i) => (

@@ -6,6 +6,13 @@ import {
   Sliders,
   FileText,
   Briefcase,
+  MessageSquarePlus,
+  HelpCircle,
+  Images,
+  Quote,
+  Users,
+  Handshake,
+  UserPlus,
   Image as ImageIcon,
   ShieldCheck,
   CheckCircle2,
@@ -25,14 +32,24 @@ const GENERATOR_MODULES = [
   { key: 'project', label: 'Project', desc: 'Portfolio showcase project', icon: FolderKanban },
   { key: 'product', label: 'Product', desc: 'Digital or physical product', icon: Package },
   { key: 'blog', label: 'Blog Post', desc: 'Editorial article & SEO', icon: BookOpen },
-  { key: 'slider', label: 'Slider', desc: 'Homepage hero banner', icon: Sliders },
-  { key: 'page', label: 'Page', desc: 'CMS landing or info page', icon: FileText },
   { key: 'service', label: 'Service', desc: 'Service offering page', icon: Briefcase },
+  { key: 'page', label: 'Page', desc: 'CMS landing or info page', icon: FileText },
+  { key: 'slider', label: 'Slider', desc: 'Homepage hero banner', icon: Sliders },
+  { key: 'popup', label: 'Popup', desc: 'Announcement campaign popup', icon: MessageSquarePlus },
+  { key: 'faq', label: 'FAQ', desc: 'Verified customer Q&A', icon: HelpCircle },
+  { key: 'gallery', label: 'Gallery Album', desc: 'Organization photo album', icon: Images },
+  { key: 'testimonial', label: 'Testimonial', desc: 'Client quote & rating', icon: Quote },
+  { key: 'team', label: 'Team Member', desc: 'Staff profile & bio', icon: Users },
+  { key: 'partner', label: 'Partner', desc: 'Brand partner entry', icon: Handshake },
+  { key: 'career', label: 'Job Vacancy', desc: 'Open role posting', icon: UserPlus },
 ];
 
 export function ContentGeneratorTab() {
   const { addToast } = useAuth();
   const [selectedModule, setSelectedModule] = useState('project');
+  const [actionMode, setActionMode] = useState('create'); // 'create' | 'update' | 'delete'
+  const [targetId, setTargetId] = useState('');
+  const [existingRecords, setExistingRecords] = useState([]);
   const [schemaInfo, setSchemaInfo] = useState(null);
   const [loadingSchema, setLoadingSchema] = useState(false);
 
@@ -54,13 +71,23 @@ export function ContentGeneratorTab() {
     async function loadSchema() {
       try {
         setLoadingSchema(true);
-        const res = await api.get(`/ai/schemas/${selectedModule}`);
-        if (active && res.success) {
-          setSchemaInfo(res.data);
+        const [schemaRes, overviewRes] = await Promise.all([
+          api.get(`/ai/schemas/${selectedModule}`),
+          api.get('/ai/intelligence/overview', { module: selectedModule }).catch(() => null),
+        ]);
+        if (active && schemaRes.success) {
+          setSchemaInfo(schemaRes.data);
           setCategory('');
         }
+        if (active) {
+          setExistingRecords(overviewRes?.data?.moduleRecords || []);
+          setTargetId('');
+        }
       } catch {
-        if (active) setSchemaInfo(null);
+        if (active) {
+          setSchemaInfo(null);
+          setExistingRecords([]);
+        }
       } finally {
         if (active) setLoadingSchema(false);
       }
@@ -73,7 +100,11 @@ export function ContentGeneratorTab() {
 
   const handleGenerateDraft = async (e) => {
     e.preventDefault();
-    if (!instruction.trim()) {
+    if (actionMode !== 'create' && !targetId) {
+      addToast('Please select the existing target record first.', 'error');
+      return;
+    }
+    if (actionMode !== 'delete' && !instruction.trim()) {
       addToast('Please describe the content you want Gemini to prepare.', 'error');
       return;
     }
@@ -83,6 +114,8 @@ export function ContentGeneratorTab() {
       setPersistedRecord(null);
       const res = await api.post('/ai/generator/draft', {
         moduleKey: selectedModule,
+        actionMode: actionMode === 'delete' ? 'delete' : 'upsert',
+        targetId: actionMode === 'create' ? null : targetId,
         instruction,
         imageUrl: selectedImage,
         category,
@@ -91,7 +124,12 @@ export function ContentGeneratorTab() {
 
       if (res.success && res.data) {
         setPendingTask(res.data);
-        addToast('Draft generated! Review and edit fields below before approving.', 'success');
+        addToast(
+          actionMode === 'delete'
+            ? 'Delete proposal staged — explicit confirmation required.'
+            : 'Draft generated! Review and edit fields below before approving.',
+          'success'
+        );
       }
     } catch (err) {
       addToast(err.message || 'Draft generation failed', 'error');
@@ -114,8 +152,10 @@ export function ContentGeneratorTab() {
     if (!pendingTask?.taskId) return;
     try {
       setSubmitting(true);
+      const isDeleteTask =
+        pendingTask.actionType === 'delete' || pendingTask.draft?._action === 'delete';
       const res = await api.post(`/ai/tasks/${pendingTask.taskId}/approve`, {
-        editedPayload: pendingTask.draft,
+        editedPayload: isDeleteTask ? null : pendingTask.draft,
       });
       if (res.success) {
         setPersistedRecord(res.data);
@@ -155,6 +195,36 @@ export function ContentGeneratorTab() {
       ? 'content'
       : selectedModule === 'project' || selectedModule === 'product'
       ? 'fullDescription'
+      : selectedModule === 'career'
+      ? 'description'
+      : null;
+
+  const titleFieldKey =
+    selectedModule === 'faq'
+      ? 'question'
+      : selectedModule === 'team' || selectedModule === 'partner'
+      ? 'name'
+      : selectedModule === 'testimonial'
+      ? 'clientName'
+      : 'title';
+
+  const summaryFieldKey =
+    selectedModule === 'faq'
+      ? 'answer'
+      : selectedModule === 'popup'
+      ? 'content'
+      : selectedModule === 'testimonial'
+      ? 'quote'
+      : selectedModule === 'team'
+      ? 'bio'
+      : selectedModule === 'gallery'
+      ? 'description'
+      : selectedModule === 'partner'
+      ? 'altText'
+      : selectedModule === 'blog' || selectedModule === 'page'
+      ? 'excerpt'
+      : selectedModule !== 'slider'
+      ? 'shortDescription'
       : null;
 
   return (
@@ -218,12 +288,54 @@ export function ContentGeneratorTab() {
             </span>
           </div>
 
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Operation Mode</label>
+              <select
+                className="form-control"
+                value={actionMode}
+                onChange={(e) => {
+                  setActionMode(e.target.value);
+                  setPendingTask(null);
+                }}
+              >
+                <option value="create">Create New Record</option>
+                <option value="update">Update Existing Record</option>
+                <option value="delete">Delete Existing Record (Approval-Gated)</option>
+              </select>
+            </div>
+
+            {actionMode !== 'create' && (
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Target Existing Record *</label>
+                <select
+                  className="form-control"
+                  value={targetId}
+                  onChange={(e) => setTargetId(e.target.value)}
+                >
+                  <option value="">Select {selectedModule} record...</option>
+                  {existingRecords.map((rec) => (
+                    <option key={rec._id} value={rec._id}>
+                      {rec.title || rec.question || rec.name || rec.clientName || rec._id} ({rec.status || 'n/a'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Describe What You Want to Create *</label>
+            <label className="form-label">
+              {actionMode === 'delete'
+                ? 'Deletion Reason / Note (Optional)'
+                : actionMode === 'update'
+                ? 'Describe What to Update *'
+                : 'Describe What You Want to Create *'}
+            </label>
             <textarea
               rows={3}
               className="form-control"
-              placeholder={`e.g. Create a ${selectedModule} entry with complete descriptions, features, and SEO metadata...`}
+              placeholder={`e.g. ${actionMode === 'delete' ? 'Reason for removing this entry...' : `Create a ${selectedModule} entry with complete details and SEO metadata...`}`}
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
             />
@@ -389,17 +501,25 @@ export function ContentGeneratorTab() {
               </div>
             )}
 
+            {pendingTask.actionType === 'delete' || pendingTask.draft?._action === 'delete' ? (
+              <div style={{ padding: '12px', borderRadius: 'var(--radius-sm)', background: 'var(--danger-bg)', color: 'var(--danger)', fontSize: '13px' }}>
+                Confirm removal of <strong>{pendingTask.draft?.title || pendingTask.targetRecordId}</strong> (ID: <code>{pendingTask.targetRecordId}</code>). Click <strong>Approve &amp; Save to CRM</strong> above to execute and audit-log deletion, or Reject to abort.
+              </div>
+            ) : (
+            <>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px' }}>
               <div className="form-group">
-                <label className="form-label">Title *</label>
+                <label className="form-label">
+                  {titleFieldKey === 'question' ? 'Question *' : titleFieldKey === 'name' ? 'Name *' : titleFieldKey === 'clientName' ? 'Client Name *' : 'Title *'}
+                </label>
                 <input
                   type="text"
                   className="form-control"
-                  value={pendingTask.draft.title || ''}
-                  onChange={(e) => updateDraftField('title', e.target.value)}
+                  value={pendingTask.draft[titleFieldKey] || ''}
+                  onChange={(e) => updateDraftField(titleFieldKey, e.target.value)}
                 />
               </div>
-              {selectedModule !== 'slider' && (
+              {'slug' in pendingTask.draft && (
                 <div className="form-group">
                   <label className="form-label">URL Slug *</label>
                   <input
@@ -424,7 +544,7 @@ export function ContentGeneratorTab() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              {(selectedModule === 'project' || selectedModule === 'product' || selectedModule === 'blog' || selectedModule === 'service') && (
+              {'category' in pendingTask.draft && (
                 <div className="form-group">
                   <label className="form-label">Category</label>
                   <input
@@ -446,25 +566,26 @@ export function ContentGeneratorTab() {
               </div>
             </div>
 
-            {selectedModule !== 'slider' && (
+            {summaryFieldKey && (
               <div className="form-group">
                 <label className="form-label">
-                  {selectedModule === 'blog' || selectedModule === 'page' ? 'Excerpt' : 'Short Description'}
+                  {summaryFieldKey === 'answer'
+                    ? 'Answer'
+                    : summaryFieldKey === 'quote'
+                    ? 'Quote'
+                    : summaryFieldKey === 'content'
+                    ? 'Popup Body'
+                    : summaryFieldKey === 'excerpt'
+                    ? 'Excerpt'
+                    : summaryFieldKey === 'altText'
+                    ? 'Alt Text'
+                    : 'Short Description / Summary'}
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   className="form-control"
-                  value={
-                    (selectedModule === 'blog' || selectedModule === 'page'
-                      ? pendingTask.draft.excerpt
-                      : pendingTask.draft.shortDescription) || ''
-                  }
-                  onChange={(e) =>
-                    updateDraftField(
-                      selectedModule === 'blog' || selectedModule === 'page' ? 'excerpt' : 'shortDescription',
-                      e.target.value
-                    )
-                  }
+                  value={pendingTask.draft[summaryFieldKey] || ''}
+                  onChange={(e) => updateDraftField(summaryFieldKey, e.target.value)}
                 />
               </div>
             )}
@@ -489,6 +610,8 @@ export function ContentGeneratorTab() {
                   onChange={(e) => updateDraftField('subtitle', e.target.value)}
                 />
               </div>
+            )}
+            </>
             )}
           </div>
         )}

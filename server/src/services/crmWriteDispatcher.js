@@ -410,6 +410,149 @@ export async function validateAndNormalizeDraft(
   return { data, errors, warnings };
 }
 
+function getSchemaTemplate(moduleKey, { category = '', desiredStatus = 'draft', imageUrl = '' } = {}) {
+  switch (moduleKey) {
+    case 'project':
+    case 'product':
+      return `{
+  "title": "...",
+  "slug": "kebab-case-slug",
+  "category": "...",
+  "subcategory": "...",
+  "shortDescription": "1-2 sentences",
+  "fullDescription": "<p>Rich HTML overview...</p><h3>Key Highlights</h3><ul><li>...</li></ul>",
+  "featuredImage": "${imageUrl || ''}",
+  "status": "${desiredStatus || 'draft'}",
+  "isFeatured": false,
+  "features": [{ "title": "...", "description": "..." }],
+  "faqs": [{ "question": "...", "answer": "..." }],
+  "technicalDetails": ${moduleKey === 'project' ? '{"techStack":["React","Node.js"],"clientIndustry":"...","developmentStatus":"live"}' : '{"productVersion":"1.0.0","supportedPlatforms":["Web"],"pricingModel":"One-time","licenseType":"Commercial"}'},
+  "seo": { "metaTitle": "<=60 chars", "metaDescription": "<=155 chars" }
+}`;
+    case 'blog':
+      return `{
+  "title": "...",
+  "slug": "kebab-case-slug",
+  "excerpt": "1-2 sentence summary",
+  "body": "<h2>...</h2><p>Clean semantic HTML article...</p>",
+  "featuredImage": "${imageUrl || ''}",
+  "category": "${category || 'Insights'}",
+  "tags": ["tag1", "tag2"],
+  "status": "${desiredStatus || 'draft'}",
+  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
+}`;
+    case 'slider':
+      return `{
+  "title": "...",
+  "subtitle": "...",
+  "mediaType": "image",
+  "mediaUrl": "${imageUrl || ''}",
+  "ctaText": "Discover More",
+  "ctaLink": "/contact",
+  "order": 1,
+  "status": "${desiredStatus === 'published' || desiredStatus === 'active' ? 'active' : 'inactive'}"
+}`;
+    case 'page':
+      return `{
+  "title": "...",
+  "slug": "kebab-case-slug",
+  "excerpt": "...",
+  "featuredImage": "${imageUrl || ''}",
+  "layout": "default",
+  "status": "${desiredStatus || 'draft'}",
+  "blocks": [{ "type": "hero", "title": "...", "content": "<p>...</p>", "buttonText": "Get Started", "buttonLink": "/contact" }],
+  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
+}`;
+    case 'popup':
+      return `{
+  "title": "...",
+  "content": "Concise announcement body under 40 words...",
+  "mediaUrl": "${imageUrl || ''}",
+  "ctaText": "Explore Now",
+  "ctaLink": "/services",
+  "frequency": "once_per_session",
+  "status": "${desiredStatus === 'active' || desiredStatus === 'published' ? 'active' : 'inactive'}"
+}`;
+    case 'faq':
+      return `{
+  "question": "...",
+  "answer": "Clear helpful answer grounded strictly in CRM facts...",
+  "category": "${category || 'General'}",
+  "order": 0,
+  "status": "${desiredStatus === 'published' ? 'published' : 'draft'}"
+}`;
+    case 'gallery':
+      return `{
+  "title": "...",
+  "slug": "kebab-case-slug",
+  "description": "Plain-text album description...",
+  "coverImage": "${imageUrl || ''}",
+  "category": "${category || 'Events'}",
+  "displayOrder": 0,
+  "status": "${desiredStatus === 'published' ? 'published' : 'draft'}",
+  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
+}`;
+    case 'testimonial':
+      return `{
+  "clientName": "...",
+  "clientRole": "...",
+  "company": "...",
+  "avatar": "${imageUrl || ''}",
+  "rating": 5,
+  "quote": "...",
+  "order": 0,
+  "status": "${desiredStatus === 'published' ? 'published' : 'pending'}",
+  "featured": false
+}`;
+    case 'team':
+      return `{
+  "name": "...",
+  "designation": "...",
+  "bio": "...",
+  "portrait": "${imageUrl || ''}",
+  "order": 0,
+  "status": "${desiredStatus === 'active' ? 'active' : 'inactive'}"
+}`;
+    case 'partner':
+      return `{
+  "name": "...",
+  "logo": "${imageUrl || ''}",
+  "websiteUrl": "",
+  "altText": "Partner logo alt text...",
+  "order": 0,
+  "status": "${desiredStatus === 'active' ? 'active' : 'inactive'}"
+}`;
+    case 'career':
+      return `{
+  "title": "...",
+  "slug": "kebab-case-slug",
+  "department": "${category || 'Engineering'}",
+  "employmentType": "full-time",
+  "location": "Headquarters",
+  "workMode": "hybrid",
+  "openings": 1,
+  "shortDescription": "1-2 sentence role summary...",
+  "description": "<h2>Role Overview</h2><p>...</p>",
+  "featuredImage": "${imageUrl || ''}",
+  "status": "${desiredStatus === 'published' ? 'published' : 'draft'}",
+  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
+}`;
+    default:
+      return `{
+  "title": "...",
+  "slug": "kebab-case-slug",
+  "shortDescription": "...",
+  "content": "<h2>Overview</h2><p>Detailed service description...</p>",
+  "featuredImage": "${imageUrl || ''}",
+  "category": "${category || 'General'}",
+  "ctaLabel": "Schedule Consultation",
+  "ctaLink": "/contact",
+  "status": "${desiredStatus || 'draft'}",
+  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
+}`;
+  }
+}
+
 /**
  * Generates a schema-validated draft using Gemini without persisting any target CRM record.
  */
@@ -455,6 +598,7 @@ export async function generateSchemaAwareDraft({
   const inlineImage = imageUrl ? loadLocalImageAsInlineData(imageUrl) : null;
 
   const prompt = `Generate a structured JSON draft for the CRM "${moduleKey}" module matching its exact schema.
+${MODULE_TRUTHFULNESS_RULES[moduleKey] ? `Truthfulness Guardrail: ${MODULE_TRUTHFULNESS_RULES[moduleKey]}` : ''}
 
 Administrator Instruction:
 ${instruction}
@@ -464,73 +608,10 @@ Desired Initial Status: ${desiredStatus || 'draft'}
 Attached Image URL (DO NOT invent external image URLs — use this exact string if non-empty, otherwise leave image URL empty ""): ${imageUrl || '""'}
 Module Schema & Valid Categories:
 ${JSON.stringify(schemaInfo, null, 2)}
-${existingRecord ? `\nExisting Record to Update:\n${JSON.stringify(existingRecord, null, 2)}` : ''}
+${existingRecord ? `\nExisting Record to Update (keep unchanged fields intact unless asked to update them):\n${JSON.stringify(existingRecord, null, 2)}` : ''}
 
 Return ONLY valid JSON matching the module fields:
-${
-  moduleKey === 'project' || moduleKey === 'product'
-    ? `{
-  "title": "...",
-  "slug": "kebab-case-slug",
-  "category": "...",
-  "subcategory": "...",
-  "shortDescription": "1-2 sentences",
-  "fullDescription": "<p>Rich HTML overview...</p><h3>Key Highlights</h3><ul><li>...</li></ul>",
-  "featuredImage": "${imageUrl || ''}",
-  "status": "${desiredStatus || 'draft'}",
-  "isFeatured": false,
-  "features": [{ "title": "...", "description": "..." }],
-  "faqs": [{ "question": "...", "answer": "..." }],
-  "technicalDetails": ${moduleKey === 'project' ? '{"techStack":["React","Node.js"],"clientIndustry":"...","developmentStatus":"live"}' : '{"productVersion":"1.0.0","supportedPlatforms":["Web"],"pricingModel":"One-time","licenseType":"Commercial"}'},
-  "seo": { "metaTitle": "<=60 chars", "metaDescription": "<=155 chars" }
-}`
-    : moduleKey === 'blog'
-    ? `{
-  "title": "...",
-  "slug": "kebab-case-slug",
-  "excerpt": "1-2 sentence summary",
-  "body": "<h2>...</h2><p>Clean semantic HTML article...</p>",
-  "featuredImage": "${imageUrl || ''}",
-  "category": "${category || 'Insights'}",
-  "tags": ["tag1", "tag2"],
-  "status": "${desiredStatus || 'draft'}",
-  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
-}`
-    : moduleKey === 'slider'
-    ? `{
-  "title": "...",
-  "subtitle": "...",
-  "mediaType": "image",
-  "mediaUrl": "${imageUrl || ''}",
-  "ctaText": "Discover More",
-  "ctaLink": "/contact",
-  "order": 1,
-  "status": "${desiredStatus === 'published' || desiredStatus === 'active' ? 'active' : 'inactive'}"
-}`
-    : moduleKey === 'page'
-    ? `{
-  "title": "...",
-  "slug": "kebab-case-slug",
-  "excerpt": "...",
-  "featuredImage": "${imageUrl || ''}",
-  "layout": "default",
-  "status": "${desiredStatus || 'draft'}",
-  "blocks": [{ "type": "hero", "title": "...", "content": "<p>...</p>", "buttonText": "Get Started", "buttonLink": "/contact" }],
-  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
-}`
-    : `{
-  "title": "...",
-  "slug": "kebab-case-slug",
-  "shortDescription": "...",
-  "content": "<h2>Overview</h2><p>Detailed service description...</p>",
-  "featuredImage": "${imageUrl || ''}",
-  "category": "${category || 'General'}",
-  "ctaLabel": "Schedule Consultation",
-  "ctaLink": "/contact",
-  "status": "${desiredStatus || 'draft'}",
-  "seo": { "title": "<=60 chars", "metaDescription": "<=155 chars", "robots": "index, follow" }
-}`
-}`;
+${getSchemaTemplate(moduleKey, { category, desiredStatus, imageUrl })}`;
 
   const result = await generateWithGemini({
     prompt,
@@ -561,8 +642,274 @@ ${
   };
 }
 
+async function persistModuleRecord({ moduleKey, data, isUpdate, targetId, userId, userDisplayName }) {
+  if (moduleKey === 'project' || moduleKey === 'product') {
+    const existingCat = await PortfolioCategory.findOne({ name: data.category }).lean();
+    if (!existingCat && data.category) {
+      await PortfolioCategory.create({
+        name: data.category,
+        slug: slugify(data.category),
+        status: 'active',
+        order: 99,
+      }).catch(() => {});
+    }
+    return isUpdate
+      ? PortfolioItem.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : PortfolioItem.create(data);
+  }
+  if (moduleKey === 'blog') {
+    const wordCount = (data.body || '').replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length;
+    const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
+    if (isUpdate) {
+      return BlogPost.findByIdAndUpdate(
+        targetId,
+        { $set: { ...data, readingTimeMinutes } },
+        { new: true, runValidators: true }
+      );
+    }
+    return BlogPost.create({
+      ...data,
+      author: userId,
+      authorName: userDisplayName || 'Editorial Team',
+      readingTimeMinutes,
+      publishDate: data.status === 'published' ? new Date() : null,
+    });
+  }
+  if (moduleKey === 'slider') {
+    return isUpdate
+      ? Slider.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : Slider.create(data);
+  }
+  if (moduleKey === 'service') {
+    return isUpdate
+      ? Service.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : Service.create(data);
+  }
+  if (moduleKey === 'page') {
+    return isUpdate
+      ? Page.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : Page.create({ ...data, author: userId });
+  }
+  if (moduleKey === 'popup') {
+    return isUpdate
+      ? Popup.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : Popup.create(data);
+  }
+  if (moduleKey === 'faq') {
+    return isUpdate
+      ? FAQ.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : FAQ.create(data);
+  }
+  if (moduleKey === 'gallery') {
+    return isUpdate
+      ? GalleryAlbum.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : GalleryAlbum.create({ ...data, createdBy: userId, updatedBy: userId });
+  }
+  if (moduleKey === 'testimonial') {
+    return isUpdate
+      ? Testimonial.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : Testimonial.create(data);
+  }
+  if (moduleKey === 'team') {
+    return isUpdate
+      ? TeamMember.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : TeamMember.create(data);
+  }
+  if (moduleKey === 'partner') {
+    return isUpdate
+      ? Partner.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : Partner.create(data);
+  }
+  if (moduleKey === 'career') {
+    return isUpdate
+      ? JobVacancy.findByIdAndUpdate(targetId, { $set: data }, { new: true, runValidators: true })
+      : JobVacancy.create({ ...data, createdBy: userId, updatedBy: userId });
+  }
+  return null;
+}
+
 /**
- * Executes an approved draft write through validated Mongoose persistence and full audit logging.
+ * Prepares an approval-gated delete proposal without touching the target record.
+ */
+export async function prepareDeleteProposal({ user, moduleKey, targetId }) {
+  const def = MODULE_DEFINITIONS[moduleKey];
+  if (!def) {
+    const err = new Error(`Unsupported CRM module: '${moduleKey}'.`);
+    err.status = 400;
+    err.code = 'INVALID_MODULE';
+    throw err;
+  }
+  const deletePerm = def.deletePerm || def.updatePerm;
+  if (!(await userHasPermission(user, deletePerm))) {
+    const err = new Error(`Forbidden: missing permission '${deletePerm}'.`);
+    err.status = 403;
+    err.code = 'FORBIDDEN';
+    throw err;
+  }
+
+  const existing = await getRecordDetails(user, moduleKey, targetId);
+  const displayName = existing.title || existing.name || existing.question || existing.clientName || String(existing._id);
+
+  return {
+    draftData: {
+      _action: 'delete',
+      targetId: String(existing._id),
+      title: displayName,
+      status: existing.status || '',
+    },
+    validationErrors: [],
+    warnings: ['Explicit confirmation required before removing this record.'],
+    beforeSnapshot: existing,
+    targetRecordId: String(existing._id),
+  };
+}
+
+/**
+ * Generates an approval-gated batch of validated records (e.g., 5 FAQs based on a service).
+ */
+export async function generateBatchDrafts({
+  user,
+  moduleKey,
+  instruction,
+  count = 5,
+  sourceRecord = null,
+  desiredStatus = 'draft',
+  aiSettings,
+}) {
+  const def = MODULE_DEFINITIONS[moduleKey];
+  if (!def) {
+    const err = new Error(`Unsupported CRM module: '${moduleKey}'.`);
+    err.status = 400;
+    err.code = 'INVALID_MODULE';
+    throw err;
+  }
+  if (!(await userHasPermission(user, def.createPerm))) {
+    const err = new Error(`Forbidden: missing permission '${def.createPerm}'.`);
+    err.status = 403;
+    err.code = 'FORBIDDEN';
+    throw err;
+  }
+
+  const cappedCount = Math.min(10, Math.max(1, Number(count) || 5));
+  const schemaInfo = await getModuleSchema(user, moduleKey);
+  const prompt = `Generate exactly ${cappedCount} distinct, non-repetitive items for the CRM "${moduleKey}" module.
+${MODULE_TRUTHFULNESS_RULES[moduleKey] ? `Truthfulness Guardrail: ${MODULE_TRUTHFULNESS_RULES[moduleKey]}` : ''}
+
+Administrator Instruction:
+${instruction}
+
+Desired Status: ${desiredStatus || 'draft'}
+Module Schema:
+${JSON.stringify(schemaInfo, null, 2)}
+${sourceRecord ? `\nVerified Source Record Grounding (use ONLY facts from this record and general company context):\n${JSON.stringify(sourceRecord, null, 2)}` : ''}
+
+Return ONLY valid JSON:
+{
+  "items": [ ${getSchemaTemplate(moduleKey, { desiredStatus })} ]
+}`;
+
+  const result = await generateWithGemini({
+    prompt,
+    systemInstruction: aiSettings?.systemInstruction,
+    model: aiSettings?.activeModel,
+    responseMimeType: 'application/json',
+    temperature: aiSettings?.temperature ?? 0.35,
+    maxOutputTokens: aiSettings?.maxOutputTokens ?? 2500,
+  });
+
+  const cleaned = result.text.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+  const parsed = JSON.parse(cleaned);
+  const rawItems = Array.isArray(parsed?.items) ? parsed.items.slice(0, cappedCount) : [];
+
+  const validatedItems = [];
+  const allErrors = [];
+  for (let i = 0; i < rawItems.length; i++) {
+    const res = await validateAndNormalizeDraft(moduleKey, rawItems[i], { isUpdate: false });
+    if (res.errors.length > 0) {
+      allErrors.push(`Item #${i + 1}: ${res.errors.join(' ')}`);
+    }
+    validatedItems.push(res.data);
+  }
+  if (validatedItems.length === 0) {
+    allErrors.push('AI did not return any valid items to batch-create.');
+  }
+
+  return {
+    draftData: {
+      _action: 'batch_create',
+      items: validatedItems,
+    },
+    validationErrors: allErrors,
+    warnings: [],
+    beforeSnapshot: sourceRecord,
+    model: result.model,
+  };
+}
+
+/**
+ * Deterministic fast classifier mapping natural-language CRM requests to read/write actions and modules.
+ */
+export function detectAssistantCrudIntent(message = '', permittedModules = []) {
+  const lower = String(message || '').toLowerCase();
+  const aliasRules = [
+    { key: 'popup', words: ['popup', 'pop-up', 'modal announcement', 'announcement popup'] },
+    { key: 'faq', words: ['faq', 'faqs', 'frequently asked', 'question and answer'] },
+    { key: 'project', words: ['project', 'projects', 'portfolio'] },
+    { key: 'product', words: ['product', 'products'] },
+    { key: 'service', words: ['service', 'services'] },
+    { key: 'blog', words: ['blog', 'blogs', 'article', 'articles', 'post', 'posts'] },
+    { key: 'page', words: ['page', 'pages', 'landing page'] },
+    { key: 'slider', words: ['slider', 'sliders', 'banner', 'hero'] },
+    { key: 'gallery', words: ['gallery', 'album', 'albums'] },
+    { key: 'testimonial', words: ['testimonial', 'testimonials', 'client review'] },
+    { key: 'team', words: ['team member', 'team'] },
+    { key: 'partner', words: ['partner', 'partners'] },
+    { key: 'career', words: ['job', 'jobs', 'career', 'careers', 'vacancy', 'vacancies'] },
+    { key: 'navigation', words: ['navigation', 'navbar', 'menu'] },
+    { key: 'media', words: ['media', 'image', 'images', 'photo', 'alt text', 'upload'] },
+  ];
+
+  const matchedModules = aliasRules
+    .filter((r) => r.words.some((w) => lower.includes(w)) && (permittedModules.length === 0 || permittedModules.includes(r.key)))
+    .map((r) => r.key);
+
+  let statusFilter = 'all';
+  if (/\bdrafts?\b/.test(lower)) statusFilter = 'draft';
+  else if (/\bpublished\b/.test(lower)) statusFilter = 'published';
+  else if (/\blive\b/.test(lower)) statusFilter = 'live';
+  else if (/\bactive\b/.test(lower)) statusFilter = 'active';
+  else if (/\binactive\b/.test(lower)) statusFilter = 'inactive';
+
+  const isDelete = /\b(delete|remove|trash)\b/.test(lower);
+  const isUpdate = /\b(update|edit|modify|change|rewrite|improve|optimize)\b/.test(lower);
+  const isCreate = /\b(create|add|write|generate|make|build|compose)\b|^draft\b|\bdraft\s+(a|an|new)\b/.test(lower);
+  const isReadOnly = /\b(find|show|list|how many|count|check|summarize|summary|what|which|search)\b/.test(lower) && !isCreate && !isUpdate && !isDelete;
+
+  const numWords = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  let batchCount = 1;
+  const digitMatch = lower.match(/\b(create|generate|add|make)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\b/);
+  if (digitMatch) {
+    batchCount = numWords[digitMatch[2]] || Math.min(10, Math.max(1, parseInt(digitMatch[2], 10) || 1));
+  }
+
+  let operationType = 'read';
+  if (isDelete) operationType = 'delete';
+  else if (isUpdate && !isCreate) operationType = 'update';
+  else if (isCreate && !isReadOnly) operationType = batchCount > 1 ? 'batch_create' : 'create';
+
+  return {
+    operationType,
+    primaryModule: matchedModules[0] || null,
+    matchedModules,
+    statusFilter,
+    batchCount,
+    wantsPublish: /\bpublish\b|\bgo live\b|\bmake active\b/.test(lower) && !/\bdraft\b/.test(lower),
+  };
+}
+
+/**
+ * Executes an approved draft, update, batch create, or delete through validated Mongoose persistence,
+ * performs post-write DB verification, and records full audit logs.
  */
 export async function executeApprovedDraft({ req, activityLog, editedPayload = null }) {
   if (!activityLog) {
@@ -587,6 +934,157 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
     throw err;
   }
 
+  const candidatePayload = editedPayload || activityLog.proposedPayload || {};
+  const actionKind =
+    candidatePayload._action === 'delete' || activityLog.operation === 'record_delete'
+      ? 'delete'
+      : candidatePayload._action === 'batch_create' && Array.isArray(candidatePayload.items)
+      ? 'batch_create'
+      : activityLog.targetRecordId
+      ? 'update'
+      : 'create';
+
+  // --- DELETE APPROVAL PATH ---
+  if (actionKind === 'delete') {
+    const deletePerm = def.deletePerm || def.updatePerm;
+    if (!(await userHasPermission(req.user, deletePerm))) {
+      const err = new Error(`Forbidden: missing permission '${deletePerm}'.`);
+      err.status = 403;
+      err.code = 'FORBIDDEN';
+      throw err;
+    }
+    const targetId = activityLog.targetRecordId || candidatePayload.targetId;
+    if (!targetId) {
+      const err = new Error('Target record ID is required for approved deletion.');
+      err.status = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+
+    const existing = await def.model.findOne({ _id: targetId, ...def.baseFilter }).lean();
+    if (!existing) {
+      const err = new Error('Target record not found or already deleted.');
+      err.status = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+
+    const isSoftDeleteModel = 'isDeleted' in (def.baseFilter || {});
+    if (isSoftDeleteModel) {
+      await def.model.findByIdAndUpdate(targetId, { $set: { isDeleted: true, deletedAt: new Date() } });
+    } else {
+      await def.model.findByIdAndDelete(targetId);
+    }
+
+    const stillActive = await def.model.findOne({ _id: targetId, ...def.baseFilter }).lean();
+    const verification = {
+      verified: !stillActive,
+      verifiedAt: new Date().toISOString(),
+      recordId: String(targetId),
+      action: 'delete',
+    };
+
+    const displayName = existing.title || existing.name || existing.question || existing.clientName || 'Record';
+    activityLog.operation = 'record_delete';
+    activityLog.approvalStatus = 'approved';
+    activityLog.approvedBy = req.user._id;
+    activityLog.approvedAt = new Date();
+    activityLog.executionStatus = 'completed';
+    activityLog.targetRecordId = String(targetId);
+    activityLog.beforeSnapshot = activityLog.beforeSnapshot || existing;
+    activityLog.afterSnapshot = null;
+    activityLog.resultSummary = `Deleted ${moduleKey} '${displayName}' (ID: ${targetId})`;
+    await activityLog.save();
+
+    await recordAudit(req, {
+      action: `ai.${moduleKey}.delete`,
+      resourceType: def.model.modelName,
+      resourceId: existing._id,
+      details: { title: displayName, aiTaskId: activityLog._id, verified: verification.verified },
+    });
+
+    return { savedRecord: { _id: targetId, deleted: true }, activityLog, verification };
+  }
+
+  // --- BATCH CREATE APPROVAL PATH ---
+  if (actionKind === 'batch_create') {
+    if (!(await userHasPermission(req.user, def.createPerm))) {
+      const err = new Error(`Forbidden: missing permission '${def.createPerm}'.`);
+      err.status = 403;
+      err.code = 'FORBIDDEN';
+      throw err;
+    }
+    const items = candidatePayload.items.slice(0, 10);
+    if (items.length === 0) {
+      const err = new Error('Batch create requires at least 1 valid item.');
+      err.status = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+
+    const normalizedItems = [];
+    for (let i = 0; i < items.length; i++) {
+      const { data, errors } = await validateAndNormalizeDraft(moduleKey, items[i], { isUpdate: false });
+      if (errors.length > 0) {
+        const err = new Error(`Item #${i + 1} validation failed: ${errors.join(' ')}`);
+        err.status = 400;
+        err.code = 'VALIDATION_ERROR';
+        throw err;
+      }
+      if (['published', 'live', 'active'].includes(data.status) && def.publishPerm) {
+        if (!(await userHasPermission(req.user, def.publishPerm))) {
+          const err = new Error(`Forbidden: missing ${def.publishPerm} permission to publish.`);
+          err.status = 403;
+          err.code = 'FORBIDDEN_PUBLISH';
+          throw err;
+        }
+      }
+      normalizedItems.push(data);
+    }
+
+    const createdDocs = [];
+    for (const data of normalizedItems) {
+      const doc = await persistModuleRecord({
+        moduleKey,
+        data,
+        isUpdate: false,
+        userId: req.user._id,
+        userDisplayName: req.user.displayName,
+      });
+      if (doc) createdDocs.push(doc.toObject ? doc.toObject() : doc);
+    }
+
+    const createdIds = createdDocs.map((d) => d._id);
+    const verifiedCount = await def.model.countDocuments({ _id: { $in: createdIds } });
+    const verification = {
+      verified: verifiedCount === createdIds.length,
+      verifiedCount,
+      expectedCount: createdIds.length,
+      verifiedAt: new Date().toISOString(),
+    };
+
+    activityLog.operation = 'record_create';
+    activityLog.approvalStatus = 'approved';
+    activityLog.approvedBy = req.user._id;
+    activityLog.approvedAt = new Date();
+    activityLog.executionStatus = 'completed';
+    activityLog.targetRecordId = createdIds.map(String).join(',');
+    activityLog.afterSnapshot = { count: createdDocs.length, createdIds: createdIds.map(String), items: createdDocs };
+    activityLog.proposedPayload = { _action: 'batch_create', items: normalizedItems };
+    activityLog.resultSummary = `Created ${createdDocs.length} ${moduleKey} records`;
+    await activityLog.save();
+
+    await recordAudit(req, {
+      action: `ai.${moduleKey}.batch_create`,
+      resourceType: def.model.modelName,
+      resourceId: activityLog._id,
+      details: { count: createdDocs.length, createdIds: createdIds.map(String), verified: verification.verified },
+    });
+
+    return { savedRecord: { batchCount: createdDocs.length, items: createdDocs }, activityLog, verification };
+  }
+
+  // --- SINGLE CREATE / UPDATE APPROVAL PATH ---
   const isUpdate = Boolean(activityLog.targetRecordId);
   const permNeeded = isUpdate ? def.updatePerm : def.createPerm;
   if (!(await userHasPermission(req.user, permNeeded))) {
@@ -596,13 +1094,10 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
     throw err;
   }
 
-  const candidatePayload = editedPayload || activityLog.proposedPayload || {};
-
-  // Check publish permission explicitly when publishing live content
   const targetStatus = candidatePayload.status;
-  if (['published', 'live', 'active'].includes(targetStatus) && moduleKey === 'page') {
-    if (!(await userHasPermission(req.user, 'pages:publish'))) {
-      const err = new Error('Forbidden: missing pages:publish permission to publish a page.');
+  if (['published', 'live', 'active'].includes(targetStatus) && def.publishPerm) {
+    if (!(await userHasPermission(req.user, def.publishPerm))) {
+      const err = new Error(`Forbidden: missing ${def.publishPerm} permission to publish.`);
       err.status = 403;
       err.code = 'FORBIDDEN_PUBLISH';
       throw err;
@@ -621,106 +1116,15 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
     throw err;
   }
 
-  let savedDoc = null;
-  let beforeSnapshot = activityLog.beforeSnapshot || null;
-
-  if (moduleKey === 'project' || moduleKey === 'product') {
-    // Ensure PortfolioCategory exists if valid or match cleanly
-    const existingCat = await PortfolioCategory.findOne({ name: data.category }).lean();
-    if (!existingCat && data.category) {
-      await PortfolioCategory.create({
-        name: data.category,
-        slug: slugify(data.category),
-        status: 'active',
-        order: 99,
-      }).catch(() => {});
-    }
-    if (isUpdate) {
-      savedDoc = await PortfolioItem.findByIdAndUpdate(
-        activityLog.targetRecordId,
-        { $set: data },
-        { new: true, runValidators: true }
-      );
-    } else {
-      savedDoc = await PortfolioItem.create(data);
-    }
-  } else if (moduleKey === 'blog') {
-    const wordCount = (data.body || '').replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length;
-    const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
-    if (isUpdate) {
-      savedDoc = await BlogPost.findByIdAndUpdate(
-        activityLog.targetRecordId,
-        { $set: { ...data, readingTimeMinutes } },
-        { new: true, runValidators: true }
-      );
-    } else {
-      savedDoc = await BlogPost.create({
-        ...data,
-        author: req.user._id,
-        authorName: req.user.displayName || 'Editorial Team',
-        readingTimeMinutes,
-        publishDate: data.status === 'published' ? new Date() : null,
-      });
-    }
-  } else if (moduleKey === 'slider') {
-    if (isUpdate) {
-      savedDoc = await Slider.findByIdAndUpdate(
-        activityLog.targetRecordId,
-        { $set: data },
-        { new: true, runValidators: true }
-      );
-    } else {
-      savedDoc = await Slider.create(data);
-    }
-  } else if (moduleKey === 'service') {
-    if (isUpdate) {
-      savedDoc = await Service.findByIdAndUpdate(
-        activityLog.targetRecordId,
-        { $set: data },
-        { new: true, runValidators: true }
-      );
-    } else {
-      savedDoc = await Service.create(data);
-    }
-  } else if (moduleKey === 'page') {
-    if (isUpdate) {
-      savedDoc = await Page.findByIdAndUpdate(
-        activityLog.targetRecordId,
-        { $set: data },
-        { new: true, runValidators: true }
-      );
-    } else {
-      savedDoc = await Page.create({ ...data, author: req.user._id });
-    }
-  } else if (moduleKey === 'popup') {
-    savedDoc = isUpdate
-      ? await Popup.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await Popup.create(data);
-  } else if (moduleKey === 'faq') {
-    savedDoc = isUpdate
-      ? await FAQ.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await FAQ.create(data);
-  } else if (moduleKey === 'gallery') {
-    savedDoc = isUpdate
-      ? await GalleryAlbum.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await GalleryAlbum.create({ ...data, createdBy: req.user._id, updatedBy: req.user._id });
-  } else if (moduleKey === 'testimonial') {
-    savedDoc = isUpdate
-      ? await Testimonial.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await Testimonial.create(data);
-  } else if (moduleKey === 'team') {
-    savedDoc = isUpdate
-      ? await TeamMember.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await TeamMember.create(data);
-  } else if (moduleKey === 'partner') {
-    savedDoc = isUpdate
-      ? await Partner.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await Partner.create(data);
-  } else if (moduleKey === 'career') {
-    savedDoc = isUpdate
-      ? await JobVacancy.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
-      : await JobVacancy.create({ ...data, createdBy: req.user._id, updatedBy: req.user._id });
-  }
+  const beforeSnapshot = activityLog.beforeSnapshot || null;
+  const savedDoc = await persistModuleRecord({
+    moduleKey,
+    data,
+    isUpdate,
+    targetId: activityLog.targetRecordId,
+    userId: req.user._id,
+    userDisplayName: req.user.displayName,
+  });
 
   if (!savedDoc) {
     const err = new Error('Target record could not be created or found for update.');
@@ -728,6 +1132,14 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
     err.code = 'WRITE_FAILED';
     throw err;
   }
+
+  const verifiedDoc = await def.model.findById(savedDoc._id).lean();
+  const verification = {
+    verified: Boolean(verifiedDoc),
+    verifiedAt: new Date().toISOString(),
+    recordId: String(savedDoc._id),
+    action: isUpdate ? 'update' : 'create',
+  };
 
   const afterSnapshot = savedDoc.toObject ? savedDoc.toObject() : savedDoc;
   const displayName = savedDoc.title || savedDoc.name || savedDoc.question || savedDoc.clientName || 'Record';
@@ -748,10 +1160,10 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
     action: `ai.${moduleKey}.${isUpdate ? 'update' : 'create'}`,
     resourceType: def.model.modelName,
     resourceId: savedDoc._id,
-    details: { title: displayName, aiTaskId: activityLog._id, status: savedDoc.status },
+    details: { title: displayName, aiTaskId: activityLog._id, status: savedDoc.status, verified: verification.verified },
   });
 
-  return { savedRecord: afterSnapshot, activityLog };
+  return { savedRecord: afterSnapshot, activityLog, verification };
 }
 
 const MODULE_TRUTHFULNESS_RULES = {

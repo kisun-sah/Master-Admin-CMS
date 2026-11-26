@@ -418,6 +418,31 @@ export function AppLayout() {
     }
   };
 
+  const [routeMod, routeAction, routeId] = currentRoute.split('/');
+  const ROUTE_MODULE_MAP = {
+    projects: 'project',
+    products: 'product',
+    services: 'service',
+    blogs: 'blog',
+    pages: 'page',
+    sliders: 'slider',
+    popups: 'popup',
+    gallery: 'gallery',
+    careers: 'career',
+    faqs: 'faq',
+    testimonials: 'testimonial',
+    team: 'team',
+    partners: 'partner',
+    media: 'media',
+    navigation: 'navigation',
+  };
+  const aiActiveContext = ROUTE_MODULE_MAP[routeMod]
+    ? {
+        moduleKey: ROUTE_MODULE_MAP[routeMod],
+        recordId: routeAction === 'edit' && routeId ? routeId : '',
+      }
+    : null;
+
   return (
     <div className="app-layout">
       {isMobileOpen && (
@@ -460,6 +485,7 @@ export function AppLayout() {
         isOpen={isAiDockOpen}
         onClose={() => setIsAiDockOpen(false)}
         onNavigate={handleNavigate}
+        activeContext={aiActiveContext}
       />
 
       <GlobalSearchPalette

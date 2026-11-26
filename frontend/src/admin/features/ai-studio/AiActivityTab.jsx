@@ -175,6 +175,7 @@ export function AiActivityTab() {
           { value: 'draft_generate', label: 'Pending Drafts' },
           { value: 'record_create', label: 'Approved Creates' },
           { value: 'record_update', label: 'Approved Updates' },
+          { value: 'record_delete', label: 'Approved Deletes' },
           { value: 'connection_test', label: 'Connection Tests' },
         ]}
         onFilterChange={setOperationFilter}

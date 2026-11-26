@@ -13,12 +13,13 @@ import {
 import { api, resolveMediaUrl } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
+import { AiTaskApprovalCard } from '../../components/common/AiTaskApprovalCard.jsx';
 
 const SUGGESTED_PROMPTS = [
-  'Summarize our current CRM content counts and any missing SEO or alt text metadata.',
-  'List our latest blog posts and tell me which ones are still in draft status.',
-  'How many Projects and Products do we currently have, and what categories exist?',
-  'Check our Media Library for images missing alt text.',
+  'Find all published blogs and show how many products are available.',
+  'Show me all draft projects.',
+  'Create a new popup announcing our latest enterprise service.',
+  'Create five FAQs based on our services.',
 ];
 
 export function AiAssistantTab() {
@@ -202,11 +203,11 @@ export function AiAssistantTab() {
             <div>
               <h3 className="card-title" style={{ fontSize: '15px' }}>CRM AI Assistant</h3>
               <p style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                Permission-scoped read & multimodal analysis powered by Gemini
+                Permission-scoped queries & approval-gated CRUD powered by Gemini
               </p>
             </div>
           </div>
-          <span className="badge badge-info">Read-Only Grounded</span>
+          <span className="badge badge-info">Approval-Gated CRUD</span>
         </div>
 
         {/* Messages Stream */}
@@ -273,6 +274,12 @@ export function AiAssistantTab() {
                       </div>
                     )}
                     {msg.content}
+                    {!isUser && msg.draftActivityId && typeof msg.draftActivityId === 'object' && (
+                      <AiTaskApprovalCard
+                        initialTask={msg.draftActivityId}
+                        onResolved={() => activeConvo?._id && handleSelectConversation(activeConvo._id)}
+                      />
+                    )}
                   </div>
 
                   {!isUser && msg.toolsUsed?.length > 0 && (
