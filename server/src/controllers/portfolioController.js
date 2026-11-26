@@ -3,6 +3,7 @@ import { PortfolioCategory } from '../models/PortfolioCategory.js';
 import { Technology } from '../models/Technology.js';
 import { recordAudit } from '../services/auditService.js';
 import { getFullMediaUrl } from './mediaController.js';
+import { sanitizeRichHtml } from '../utils/htmlSanitizer.js';
 
 // Helper to generate a clean URL-friendly slug
 function generateSlug(text) {
@@ -255,6 +256,10 @@ export async function createItem(req, res, next) {
     let baseSlug = generateSlug(payload.slug || payload.title);
     if (!baseSlug) baseSlug = `item-${Date.now()}`;
 
+    if (payload.fullDescription !== undefined) {
+      payload.fullDescription = sanitizeRichHtml(payload.fullDescription);
+    }
+
     // Ensure unique slug
     let uniqueSlug = baseSlug;
     let counter = 1;
@@ -317,6 +322,9 @@ export async function updateItem(req, res, next) {
     }
 
     payload.updatedBy = req.user?._id;
+    if (payload.fullDescription !== undefined) {
+      payload.fullDescription = sanitizeRichHtml(payload.fullDescription);
+    }
 
     Object.assign(item, payload);
     await item.save();

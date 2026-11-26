@@ -1,5 +1,15 @@
 import { Page } from '../models/Page.js';
 import { recordAudit } from '../services/auditService.js';
+import { sanitizeRichHtml } from '../utils/htmlSanitizer.js';
+
+function sanitizePageBlocks(blocks) {
+  if (!Array.isArray(blocks)) return [];
+  return blocks.map((b) =>
+    b && typeof b.content === 'string'
+      ? { ...b, content: sanitizeRichHtml(b.content) }
+      : b
+  );
+}
 
 export async function listPages(req, res, next) {
   try {
@@ -161,7 +171,7 @@ export async function createPage(req, res, next) {
       slug: normalizedSlug,
       excerpt: excerpt || '',
       featuredImage: featuredImage || '',
-      blocks: blocks || [],
+      blocks: sanitizePageBlocks(blocks),
       placement: placement || {},
       layout: layout || 'default',
       seo: seo || {},
@@ -217,7 +227,7 @@ export async function updatePage(req, res, next) {
     if (title) page.title = title.trim();
     if (excerpt !== undefined) page.excerpt = excerpt;
     if (featuredImage !== undefined) page.featuredImage = featuredImage;
-    if (blocks !== undefined) page.blocks = blocks;
+    if (blocks !== undefined) page.blocks = sanitizePageBlocks(blocks);
     if (placement !== undefined) page.placement = placement;
     if (layout !== undefined) page.layout = layout;
     if (seo !== undefined) page.seo = seo;

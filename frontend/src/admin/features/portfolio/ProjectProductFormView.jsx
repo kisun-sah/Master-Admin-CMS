@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { api, resolveMediaUrl } from '../../lib/api.js';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
+import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import {
   Save,
   Rocket,
@@ -769,82 +770,17 @@ export function ProjectProductFormView({
                   </div>
 
                   <div className="form-group">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <label className="form-label" style={{ marginBottom: 0 }}>Full Description *</label>
-                      {/* Rich Text Toolbar */}
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          backgroundColor: 'var(--bg-subtle, #F1F5F9)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          style={{ width: '24px', height: '24px', padding: 0 }}
-                          title="Bold"
-                          onClick={() => insertFormatting('b')}
-                        >
-                          <Bold size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          style={{ width: '24px', height: '24px', padding: 0 }}
-                          title="Italic"
-                          onClick={() => insertFormatting('i')}
-                        >
-                          <Italic size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          style={{ width: '24px', height: '24px', padding: 0 }}
-                          title="Underline"
-                          onClick={() => insertFormatting('u')}
-                        >
-                          <Underline size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          style={{ width: '24px', height: '24px', padding: 0 }}
-                          title="Insert Link"
-                          onClick={() => insertFormatting('link')}
-                        >
-                          <LinkIcon size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          style={{ width: '24px', height: '24px', padding: 0 }}
-                          title="Unordered List"
-                          onClick={() => insertFormatting('ul')}
-                        >
-                          <List size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          style={{ width: '24px', height: '24px', padding: 0 }}
-                          title="Ordered List"
-                          onClick={() => insertFormatting('ol')}
-                        >
-                          <ListOrdered size={13} />
-                        </button>
-                      </div>
-                    </div>
-                    <textarea
-                      id="fullDescriptionTextarea"
-                      className="form-control"
-                      rows={8}
-                      placeholder="Provide comprehensive details regarding the problem, architecture, technologies, delivery milestones, and results..."
+                    <label className="form-label">Full Description *</label>
+                    <RichTextEditor
                       value={formData.fullDescription}
-                      onChange={(e) => setFormData({ ...formData, fullDescription: e.target.value })}
+                      onChange={(html) => setFormData((prev) => ({ ...prev, fullDescription: html }))}
+                      placeholder="Provide comprehensive details regarding the problem, architecture, technologies, delivery milestones, and results..."
+                      enableAiAssistant={true}
+                      articleContext={{
+                        title: formData.title,
+                        excerpt: formData.shortDescription,
+                        featuredImage: formData.featuredImage,
+                      }}
                     />
                   </div>
                 </div>

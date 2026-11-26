@@ -1,5 +1,6 @@
 import { Service } from '../models/Service.js';
 import { recordAudit } from '../services/auditService.js';
+import { sanitizeRichHtml } from '../utils/htmlSanitizer.js';
 
 export async function listServices(req, res, next) {
   try {
@@ -86,7 +87,7 @@ export async function createService(req, res, next) {
       featuredImage: featuredImage || '',
       gallery: gallery || [],
       shortDescription: shortDescription || '',
-      content: content || '',
+      content: sanitizeRichHtml(content || ''),
       category: category || 'General',
       order: order || 0,
       status: status || 'published',
@@ -142,7 +143,7 @@ export async function updateService(req, res, next) {
     if (featuredImage !== undefined) service.featuredImage = featuredImage;
     if (gallery !== undefined) service.gallery = gallery;
     if (shortDescription !== undefined) service.shortDescription = shortDescription;
-    if (content !== undefined) service.content = content;
+    if (content !== undefined) service.content = sanitizeRichHtml(content);
     if (category !== undefined) service.category = category;
     if (order !== undefined) service.order = order;
     if (status !== undefined) service.status = status;

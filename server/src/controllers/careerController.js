@@ -1,6 +1,7 @@
 import { JobVacancy } from '../models/JobVacancy.js';
 import { JobApplication } from '../models/JobApplication.js';
 import { recordAudit } from '../services/auditService.js';
+import { sanitizeRichHtml } from '../utils/htmlSanitizer.js';
 import mongoose from 'mongoose';
 
 function generateSlug(text) {
@@ -156,7 +157,7 @@ export async function createVacancy(req, res, next) {
       education: education || '',
       salaryRange: salaryRange || '',
       shortDescription: shortDescription.trim(),
-      description,
+      description: sanitizeRichHtml(description),
       responsibilities: Array.isArray(responsibilities) ? responsibilities : (responsibilities ? responsibilities.split('\n').filter(Boolean) : []),
       requirements: Array.isArray(requirements) ? requirements : (requirements ? requirements.split('\n').filter(Boolean) : []),
       deadline: deadline ? new Date(deadline) : null,
@@ -234,6 +235,9 @@ export async function updateVacancy(req, res, next) {
       updates.deadline = new Date(updates.deadline);
     }
 
+    if (updates.description !== undefined) {
+      updates.description = sanitizeRichHtml(updates.description);
+    }
     updates.updatedBy = req.user?._id;
     Object.assign(vacancy, updates);
     await vacancy.save();

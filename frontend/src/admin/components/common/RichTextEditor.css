@@ -326,3 +326,28 @@
   border: 1px solid var(--border);
   cursor: pointer;
 }
+
+.rte-editor-content .ProseMirror h5 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.7em 0 0.3em;
+}
+
+.rte-editor-content .ProseMirror h6 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0.6em 0 0.3em;
+}
+
+.rte-editor-content .ProseMirror figure {
+  margin: 1em 0;
+  text-align: center;
+}
+
+.rte-editor-content .ProseMirror figcaption {
+  font-size: 0.85em;
+  color: var(--text-muted);
+  margin-top: 4px;
+}

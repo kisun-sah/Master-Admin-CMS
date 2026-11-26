@@ -54,7 +54,7 @@ import { AiWritingPanel } from './AiWritingPanel.jsx';
 import { resolveMediaUrl } from '../../lib/api.js';
 import './RichTextEditor.css';
 
-// FontSize attribute extension attached to TextStyle
+// FontSize & FontFamily attribute extensions attached to TextStyle
 const FontSize = Extension.create({
   name: 'fontSize',
   addOptions() {
@@ -70,6 +70,11 @@ const FontSize = Extension.create({
             parseHTML: (el) => el.style.fontSize?.replace(/['"]+/g, '') || null,
             renderHTML: (attrs) => (attrs.fontSize ? { style: `font-size: ${attrs.fontSize}` } : {}),
           },
+          fontFamily: {
+            default: null,
+            parseHTML: (el) => el.style.fontFamily || null,
+            renderHTML: (attrs) => (attrs.fontFamily ? { style: `font-family: ${attrs.fontFamily}` } : {}),
+          },
         },
       },
     ];
@@ -84,6 +89,81 @@ const FontSize = Extension.create({
         () =>
         ({ chain }) =>
           chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run(),
+      setFontFamily:
+        (fontFamily) =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontFamily }).run(),
+      unsetFontFamily:
+        () =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontFamily: null }).removeEmptyTextStyle().run(),
+    };
+  },
+});
+
+// Block indentation extension for paragraphs and headings
+const IndentExtension = Extension.create({
+  name: 'indent',
+  addOptions() {
+    return { types: ['paragraph', 'heading'], maxLevel: 4 };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          indent: {
+            default: 0,
+            parseHTML: (el) => {
+              const pl = el.style.paddingLeft || '';
+              const rem = parseFloat(pl);
+              return Number.isFinite(rem) && rem > 0 ? Math.min(4, Math.round(rem / 1.5)) : 0;
+            },
+            renderHTML: (attrs) =>
+              attrs.indent && attrs.indent > 0
+                ? { style: `padding-left: ${attrs.indent * 1.5}rem` }
+                : {},
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      increaseIndent:
+        () =>
+        ({ tr, state, dispatch }) => {
+          const { selection } = state;
+          let changed = false;
+          state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
+            if (this.options.types.includes(node.type.name)) {
+              const next = Math.min(this.options.maxLevel, (node.attrs.indent || 0) + 1);
+              if (next !== node.attrs.indent) {
+                tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+                changed = true;
+              }
+            }
+          });
+          if (changed && dispatch) dispatch(tr);
+          return changed;
+        },
+      decreaseIndent:
+        () =>
+        ({ tr, state, dispatch }) => {
+          const { selection } = state;
+          let changed = false;
+          state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
+            if (this.options.types.includes(node.type.name)) {
+              const next = Math.max(0, (node.attrs.indent || 0) - 1);
+              if (next !== node.attrs.indent) {
+                tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+                changed = true;
+              }
+            }
+          });
+          if (changed && dispatch) dispatch(tr);
+          return changed;
+        },
     };
   },
 });
@@ -134,6 +214,14 @@ const FONT_SIZES = [
   { label: '22px (Subhead)', value: '22px' },
   { label: '28px (Display)', value: '28px' },
 ];
+const FONT_FAMILIES = [
+  { label: 'Font: Default', value: '' },
+  { label: 'Inter (Sans)', value: 'Inter, sans-serif' },
+  { label: 'Georgia (Serif)', value: 'Georgia, serif' },
+  { label: 'Roboto', value: 'Roboto, sans-serif' },
+  { label: 'Poppins', value: 'Poppins, sans-serif' },
+  { label: 'Monospace', value: 'Consolas, monospace' },
+];
 
 export function RichTextEditor({
   value = '',
@@ -157,11 +245,12 @@ export function RichTextEditor({
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        heading: { levels: [1, 2, 3, 4] },
+        heading: { levels: [1, 2, 3, 4, 5, 6] },
       }),
       Underline,
       TextStyle,
       FontSize,
+      IndentExtension,
       Color,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -223,10 +312,9 @@ export function RichTextEditor({
   }
 
   const getHeadingValue = () => {
-    if (editor.isActive('heading', { level: 1 })) return 'h1';
-    if (editor.isActive('heading', { level: 2 })) return 'h2';
-    if (editor.isActive('heading', { level: 3 })) return 'h3';
-    if (editor.isActive('heading', { level: 4 })) return 'h4';
+    for (let lvl = 1; lvl <= 6; lvl++) {
+      if (editor.isActive('heading', { level: lvl })) return `h${lvl}`;
+    }
     return 'paragraph';
   };
 
@@ -240,6 +328,7 @@ export function RichTextEditor({
   };
 
   const currentFontSize = editor.getAttributes('textStyle')?.fontSize || '';
+  const currentFontFamily = editor.getAttributes('textStyle')?.fontFamily || '';
 
   const handleOpenLinkPopover = () => {
     if (activePopover === 'link') {
@@ -346,6 +435,25 @@ export function RichTextEditor({
             <option value="h2">Heading 2</option>
             <option value="h3">Heading 3</option>
             <option value="h4">Heading 4</option>
+            <option value="h5">Heading 5</option>
+            <option value="h6">Heading 6</option>
+          </select>
+
+          <select
+            className="rte-select"
+            value={currentFontFamily}
+            onChange={(e) => {
+              if (!e.target.value) editor.chain().focus().unsetFontFamily().run();
+              else editor.chain().focus().setFontFamily(e.target.value).run();
+            }}
+            title="Font Family"
+            aria-label="Font Family"
+          >
+            {FONT_FAMILIES.map((f) => (
+              <option key={f.label} value={f.value}>
+                {f.label}
+              </option>
+            ))}
           </select>
 
           <select
@@ -517,10 +625,10 @@ export function RichTextEditor({
             onClick={() => {
               if (editor.can().sinkListItem('listItem')) editor.chain().focus().sinkListItem('listItem').run();
               else if (editor.can().sinkListItem('taskItem')) editor.chain().focus().sinkListItem('taskItem').run();
+              else editor.chain().focus().increaseIndent().run();
             }}
-            disabled={!editor.can().sinkListItem('listItem') && !editor.can().sinkListItem('taskItem')}
-            title="Indent List Item"
-            aria-label="Indent List Item"
+            title="Indent"
+            aria-label="Indent"
           >
             <Indent size={15} />
           </button>
@@ -530,10 +638,10 @@ export function RichTextEditor({
             onClick={() => {
               if (editor.can().liftListItem('listItem')) editor.chain().focus().liftListItem('listItem').run();
               else if (editor.can().liftListItem('taskItem')) editor.chain().focus().liftListItem('taskItem').run();
+              else editor.chain().focus().decreaseIndent().run();
             }}
-            disabled={!editor.can().liftListItem('listItem') && !editor.can().liftListItem('taskItem')}
-            title="Outdent List Item"
-            aria-label="Outdent List Item"
+            title="Outdent"
+            aria-label="Outdent"
           >
             <Outdent size={15} />
           </button>
@@ -799,11 +907,27 @@ export function RichTextEditor({
             type="text"
             className="form-control"
             style={{ width: '150px', padding: '3px 8px', fontSize: '12px' }}
-            placeholder="Caption / title..."
+            placeholder="Title tooltip..."
             value={imageAttrs.title || ''}
             onChange={(e) => editor.chain().focus().updateAttributes('image', { title: e.target.value }).run()}
-            aria-label="Image caption"
+            aria-label="Image title"
           />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              const captionText = imageAttrs.alt || imageAttrs.title || 'Figure caption text';
+              const { to } = editor.state.selection;
+              editor
+                .chain()
+                .focus()
+                .insertContentAt(to, `<p style="text-align: center"><em>${captionText}</em></p>`)
+                .run();
+            }}
+            title="Insert stylized caption below image"
+          >
+            + Caption
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"

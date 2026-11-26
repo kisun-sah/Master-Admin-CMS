@@ -3,6 +3,7 @@ import { Layers, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
+import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
 
 export function PageFormView({ editId = null, onNavigate }) {
@@ -305,15 +306,19 @@ export function PageFormView({ editId = null, onNavigate }) {
                   setFormData({ ...formData, blocks: updated });
                 }}
               />
-              <textarea
-                rows={4}
-                className="form-control"
-                placeholder="Block Content / HTML..."
+              <RichTextEditor
                 value={block.content || ''}
-                onChange={(e) => {
+                onChange={(html) => {
                   const updated = [...formData.blocks];
-                  updated[idx] = { ...updated[idx], content: e.target.value };
+                  updated[idx] = { ...updated[idx], content: html };
                   setFormData({ ...formData, blocks: updated });
+                }}
+                placeholder="Write section HTML or formatted text..."
+                enableAiAssistant={true}
+                articleContext={{
+                  title: `${formData.title} — ${block.title || block.type}`,
+                  excerpt: formData.excerpt,
+                  featuredImage: formData.featuredImage,
                 }}
               />
             </div>

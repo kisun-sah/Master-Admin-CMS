@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
+import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
 
 export function ServiceFormView({ editId = null, onNavigate }) {
@@ -125,7 +126,7 @@ export function ServiceFormView({ editId = null, onNavigate }) {
           <span className="badge badge-info">{formData.category}</span>
           <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '10px 0' }}>{formData.title || 'Untitled Service'}</h2>
           <p style={{ color: 'var(--text-muted)', marginBottom: '16px' }}>{formData.shortDescription}</p>
-          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{formData.content}</div>
+          <div className="rte-prose-preview" dangerouslySetInnerHTML={{ __html: formData.content || '<p>No content yet.</p>' }} />
         </div>
       }
       sidebarExtra={
@@ -201,12 +202,16 @@ export function ServiceFormView({ editId = null, onNavigate }) {
 
           <div className="form-group">
             <label className="form-label">Detailed Content</label>
-            <textarea
-              rows={7}
-              className="form-control"
-              placeholder="In-depth service specifications, process details, and value proposition..."
+            <RichTextEditor
               value={formData.content}
-              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+              onChange={(html) => setFormData((prev) => ({ ...prev, content: html }))}
+              placeholder="In-depth service specifications, process details, and value proposition..."
+              enableAiAssistant={true}
+              articleContext={{
+                title: formData.title,
+                excerpt: formData.shortDescription,
+                featuredImage: formData.featuredImage,
+              }}
             />
           </div>
 

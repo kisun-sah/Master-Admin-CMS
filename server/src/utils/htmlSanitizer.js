@@ -57,6 +57,8 @@ const ALLOWED_STYLES = {
     color: SAFE_COLOR_REGEX,
     'background-color': SAFE_COLOR_REGEX,
     'font-size': [/^\d+(?:\.\d+)?(?:px|rem|em|%)$/],
+    'font-family': [/^[a-zA-Z0-9\s,'"-]+$/],
+    'padding-left': [/^\d+(?:\.\d+)?(?:px|rem|em)$/],
   },
   img: {
     width: [/^\d+(?:\.\d+)?(?:px|%)$/, /^auto$/],

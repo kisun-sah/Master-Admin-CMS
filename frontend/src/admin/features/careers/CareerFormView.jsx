@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
+import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
 
 export function CareerFormView({ editId = null, onNavigate }) {
@@ -273,12 +274,16 @@ export function CareerFormView({ editId = null, onNavigate }) {
 
           <div className="form-group">
             <label className="form-label">Full Job Description *</label>
-            <textarea
-              rows={6}
-              className="form-control"
-              required
+            <RichTextEditor
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(html) => setFormData((prev) => ({ ...prev, description: html }))}
+              placeholder="Write detailed role overview, expectations, and benefits..."
+              enableAiAssistant={true}
+              articleContext={{
+                title: formData.title,
+                excerpt: formData.shortDescription,
+                featuredImage: formData.featuredImage,
+              }}
             />
           </div>
 
