@@ -214,7 +214,11 @@ export default function BlogDetailPage() {
           {/* Main Content Column */}
           <div className="lg:col-span-8 space-y-8">
             <div
-              className="prose prose-slate max-w-none text-base sm:text-lg text-slate-700 leading-relaxed whitespace-pre-line space-y-6 font-normal"
+              className={`rich-article-content max-w-none text-base sm:text-lg text-slate-700 leading-relaxed font-normal ${
+                /<(?:p|h[1-6]|ul|ol|table|blockquote|pre|div)\b/i.test(post.body || '')
+                  ? ''
+                  : 'whitespace-pre-line'
+              }`}
               dangerouslySetInnerHTML={{
                 __html: post.body || post.excerpt || '<p>Article body content coming soon.</p>',
               }}

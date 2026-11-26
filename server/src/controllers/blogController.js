@@ -1,5 +1,6 @@
 import { BlogPost } from '../models/BlogPost.js';
 import { recordAudit } from '../services/auditService.js';
+import { sanitizeRichHtml } from '../utils/htmlSanitizer.js';
 
 export async function listBlogPosts(req, res, next) {
   try {
@@ -90,15 +91,16 @@ export async function createBlogPost(req, res, next) {
       });
     }
 
+    const safeBody = sanitizeRichHtml(body || '');
     // Estimate reading time: 200 words per minute
-    const wordCount = (body || '').replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length;
+    const wordCount = safeBody.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length;
     const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
     const post = await BlogPost.create({
       title: title.trim(),
       slug: normalizedSlug,
       excerpt: excerpt || '',
-      body: body || '',
+      body: safeBody,
       featuredImage: featuredImage || '',
       category: category || 'Insights',
       tags: tags || [],
@@ -155,8 +157,9 @@ export async function updateBlogPost(req, res, next) {
     if (title) post.title = title.trim();
     if (excerpt !== undefined) post.excerpt = excerpt;
     if (body !== undefined) {
-      post.body = body;
-      const wordCount = body.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length;
+      const safeBody = sanitizeRichHtml(body);
+      post.body = safeBody;
+      const wordCount = safeBody.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length;
       post.readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
     }
     if (featuredImage !== undefined) post.featuredImage = featuredImage;

@@ -5,7 +5,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
-import { api } from '../../lib/api.js';
+import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
+import { api, resolveMediaUrl } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Plus, Edit, Trash2, Clock, BookOpen } from 'lucide-react';
 
@@ -179,7 +180,7 @@ export function BlogsView() {
           >
             {row.featuredImage ? (
               <img
-                src={row.featuredImage}
+                src={resolveMediaUrl(row.featuredImage)}
                 alt=""
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
@@ -391,12 +392,10 @@ export function BlogsView() {
 
           <div className="form-group">
             <label className="form-label">Article Body</label>
-            <textarea
-              rows={8}
-              className="form-control"
-              placeholder="Full article content (supports HTML/markdown paragraphs)..."
+            <RichTextEditor
               value={formData.body}
-              onChange={(e) => setFormData({ ...formData, body: e.target.value })}
+              onChange={(html) => setFormData((prev) => ({ ...prev, body: html }))}
+              placeholder="Write or format your article using the visual editor..."
             />
           </div>
 
