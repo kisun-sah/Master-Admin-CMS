@@ -69,9 +69,26 @@ const JobApplicationsView = lazy(() =>
 const GalleryView = lazy(() =>
   import('../../features/gallery/GalleryView.jsx').then((m) => ({ default: m.GalleryView }))
 );
+const ProjectsProductsView = lazy(() =>
+  import('../../features/portfolio/ProjectsProductsView.jsx').then((m) => ({ default: m.ProjectsProductsView }))
+);
+const ProjectProductFormView = lazy(() =>
+  import('../../features/portfolio/ProjectProductFormView.jsx').then((m) => ({ default: m.ProjectProductFormView }))
+);
+const PortfolioCategoriesView = lazy(() =>
+  import('../../features/portfolio/PortfolioCategoriesView.jsx').then((m) => ({ default: m.PortfolioCategoriesView }))
+);
+const TechnologiesView = lazy(() =>
+  import('../../features/portfolio/TechnologiesView.jsx').then((m) => ({ default: m.TechnologiesView }))
+);
 
 const VALID_ROUTES = new Set([
   'dashboard',
+  'projects-products',
+  'projects-products-new-project',
+  'projects-products-new-product',
+  'projects-products-categories',
+  'projects-products-technologies',
   'settings',
   'content-pillars',
   'navigation',
@@ -135,6 +152,7 @@ export function AppLayout() {
 
   const currentRoute = getRouteFromLocation(location);
   const [selectedVacancyForApplications, setSelectedVacancyForApplications] = useState(null);
+  const [editingPortfolioItem, setEditingPortfolioItem] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -154,6 +172,38 @@ export function AppLayout() {
     switch (currentRoute) {
       case 'dashboard':
         return <DashboardView onNavigate={handleNavigate} />;
+      case 'projects-products':
+        return (
+          <ProjectsProductsView
+            onNavigate={handleNavigate}
+            onEditItem={(item) => {
+              setEditingPortfolioItem(item);
+              handleNavigate(item.itemType === 'product' ? 'projects-products-new-product' : 'projects-products-new-project');
+            }}
+          />
+        );
+      case 'projects-products-new-project':
+        return (
+          <ProjectProductFormView
+            initialItemType="project"
+            editingItem={editingPortfolioItem?.itemType === 'project' ? editingPortfolioItem : null}
+            onClearEditing={() => setEditingPortfolioItem(null)}
+            onNavigate={handleNavigate}
+          />
+        );
+      case 'projects-products-new-product':
+        return (
+          <ProjectProductFormView
+            initialItemType="product"
+            editingItem={editingPortfolioItem?.itemType === 'product' ? editingPortfolioItem : null}
+            onClearEditing={() => setEditingPortfolioItem(null)}
+            onNavigate={handleNavigate}
+          />
+        );
+      case 'projects-products-categories':
+        return <PortfolioCategoriesView onNavigate={handleNavigate} />;
+      case 'projects-products-technologies':
+        return <TechnologiesView onNavigate={handleNavigate} />;
       case 'pages':
         return <PagesView />;
       case 'services':

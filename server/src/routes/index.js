@@ -21,6 +21,7 @@ import systemRoutes from './systemRoutes.js';
 import careerRoutes from './careerRoutes.js';
 import jobApplicationRoutes from './jobApplicationRoutes.js';
 import galleryRoutes from './galleryRoutes.js';
+import portfolioRoutes from './portfolioRoutes.js';
 import publicRoutes from './publicRoutes.js';
 
 const router = express.Router();
@@ -30,6 +31,8 @@ router.use('/dashboard', dashboardRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/pages', pagesRoutes);
 router.use('/services', servicesRoutes);
+router.use('/projects-products', portfolioRoutes);
+router.use('/portfolio', portfolioRoutes);
 router.use('/blogs', blogRoutes);
 router.use('/careers', careerRoutes);
 router.use('/job-applications', jobApplicationRoutes);

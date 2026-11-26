@@ -27,6 +27,12 @@ import {
   Camera,
   Layers,
   SlidersHorizontal,
+  Package,
+  FolderPlus,
+  PackagePlus,
+  Tag,
+  Cpu,
+  LayoutGrid,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
@@ -64,6 +70,19 @@ const NAVIGATION_GROUPS = [
   {
     groupTitle: 'Content Engine',
     items: [
+      {
+        id: 'projects-products-group',
+        label: 'Projects & Products',
+        icon: Package,
+        hasSubmenu: true,
+        submenus: [
+          { key: 'projects-products', label: 'All Projects & Products', icon: LayoutGrid, perm: 'pages:read' },
+          { key: 'projects-products-new-project', label: 'Add New Project', icon: FolderPlus, perm: 'pages:write' },
+          { key: 'projects-products-new-product', label: 'Add New Product', icon: PackagePlus, perm: 'pages:write' },
+          { key: 'projects-products-categories', label: 'Categories', icon: Tag, perm: 'pages:read' },
+          { key: 'projects-products-technologies', label: 'Technologies', icon: Cpu, perm: 'pages:read' },
+        ],
+      },
       {
         id: 'content-engine',
         label: 'Content Engine',
