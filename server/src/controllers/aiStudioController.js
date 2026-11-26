@@ -20,6 +20,7 @@ import {
 } from '../services/crmToolsService.js';
 import { recordAudit } from '../services/auditService.js';
 import { getFullMediaUrl } from './mediaController.js';
+import { generateSchemaAwareDraft, executeApprovedDraft } from '../services/crmWriteDispatcher.js';
 
 export async function getOrCreateAiSettings() {
   let settings = await AiSettings.findOne({ key: 'default' });
@@ -614,6 +615,128 @@ export async function testAiConnectionHandler(req, res, next) {
         error: { code: error.code, message: error.message },
       });
     }
+    next(error);
+  }
+}
+
+export async function generateDraftHandler(req, res, next) {
+  try {
+    const { moduleKey = 'project', instruction = '', imageUrl = '', category = '', desiredStatus = 'draft', targetId = null } = req.body || {};
+    if (!String(instruction).trim()) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Please describe the content you want Gemini to generate.' },
+      });
+    }
+
+    const settings = await getOrCreateAiSettings();
+    const draftResult = await generateSchemaAwareDraft({
+      user: req.user,
+      moduleKey,
+      instruction,
+      imageUrl,
+      category,
+      desiredStatus,
+      targetId,
+      aiSettings: settings,
+    });
+
+    // Save pending approval task (NO target CRM collection write occurs here)
+    const activityTask = await logAiActivity(req, {
+      operation: 'draft_generate',
+      targetModule: moduleKey,
+      targetRecordId: targetId ? String(targetId) : '',
+      promptSummary: instruction.slice(0, 140),
+      toolsUsed: [`prepare_${moduleKey}`, ...(draftResult.usedVision ? ['inspect_uploaded_media'] : [])],
+      modelUsed: draftResult.model,
+      approvalStatus: 'pending',
+      executionStatus: 'pending',
+      proposedPayload: draftResult.draftData,
+      beforeSnapshot: draftResult.beforeSnapshot,
+      resultSummary: `Prepared ${moduleKey} draft awaiting administrator approval.`,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        taskId: activityTask?._id,
+        moduleKey,
+        draft: draftResult.draftData,
+        validationErrors: draftResult.validationErrors,
+        warnings: draftResult.warnings,
+        model: draftResult.model,
+        approvalRequired: true,
+      },
+    });
+  } catch (error) {
+    if (error instanceof GeminiServiceError || error.status) {
+      return res.status(error.status || 500).json({
+        success: false,
+        error: { code: error.code || 'ERROR', message: error.message },
+      });
+    }
+    next(error);
+  }
+}
+
+export async function approveTaskHandler(req, res, next) {
+  try {
+    const activityLog = await AiActivityLog.findById(req.params.id);
+    const { editedPayload = null } = req.body || {};
+
+    const result = await executeApprovedDraft({ req, activityLog, editedPayload });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        message: result.activityLog.resultSummary,
+        record: result.savedRecord,
+        activity: result.activityLog,
+      },
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        success: false,
+        error: { code: error.code || 'ERROR', message: error.message },
+      });
+    }
+    next(error);
+  }
+}
+
+export async function rejectTaskHandler(req, res, next) {
+  try {
+    const activityLog = await AiActivityLog.findById(req.params.id);
+    if (!activityLog) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Pending AI task not found.' },
+      });
+    }
+    if (activityLog.approvalStatus !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        error: { code: 'INVALID_TASK_STATE', message: `Task is already '${activityLog.approvalStatus}'.` },
+      });
+    }
+
+    activityLog.approvalStatus = 'rejected';
+    activityLog.executionStatus = 'blocked';
+    activityLog.approvedBy = req.user._id;
+    activityLog.approvedAt = new Date();
+    activityLog.resultSummary = req.body?.reason || 'Rejected by administrator prior to database write.';
+    await activityLog.save();
+
+    await recordAudit(req, {
+      action: `ai.${activityLog.targetModule}.reject`,
+      resourceType: 'AiActivityLog',
+      resourceId: activityLog._id,
+      details: { reason: activityLog.resultSummary },
+    });
+
+    res.status(200).json({ success: true, data: { activity: activityLog } });
+  } catch (error) {
     next(error);
   }
 }

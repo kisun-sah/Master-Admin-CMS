@@ -5,6 +5,7 @@ import { Page } from '../models/Page.js';
 import { Service } from '../models/Service.js';
 import { BlogPost } from '../models/BlogPost.js';
 import { Slider } from '../models/Slider.js';
+import { PortfolioItem } from '../models/PortfolioItem.js';
 import { recordAudit } from '../services/auditService.js';
 
 export function getFullMediaUrl(req, relativeUrl) {
@@ -177,21 +178,22 @@ export async function deleteMedia(req, res, next) {
     }
 
     // Check usage references across collections
-    const [pageCount, serviceCount, blogCount, sliderCount] = await Promise.all([
+    const [pageCount, serviceCount, blogCount, sliderCount, portfolioCount] = await Promise.all([
       Page.countDocuments({ featuredImage: asset.url }),
       Service.countDocuments({ featuredImage: asset.url }),
       BlogPost.countDocuments({ featuredImage: asset.url }),
       Slider.countDocuments({ mediaUrl: asset.url }),
+      PortfolioItem.countDocuments({ $or: [{ featuredImage: asset.url }, { 'gallery.url': asset.url }] }),
     ]);
 
-    const totalReferences = pageCount + serviceCount + blogCount + sliderCount;
+    const totalReferences = pageCount + serviceCount + blogCount + sliderCount + portfolioCount;
     if (totalReferences > 0 && !req.query.force) {
       return res.status(400).json({
         success: false,
         error: {
           code: 'RESOURCE_IN_USE',
           message: `Asset is referenced by ${totalReferences} content item(s). Use ?force=true to override and delete.`,
-          references: { pages: pageCount, services: serviceCount, blogs: blogCount, sliders: sliderCount },
+          references: { pages: pageCount, services: serviceCount, blogs: blogCount, sliders: sliderCount, portfolio: portfolioCount },
         },
       });
     }

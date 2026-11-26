@@ -14,6 +14,9 @@ import {
   getAiSettingsHandler,
   updateAiSettingsHandler,
   testAiConnectionHandler,
+  generateDraftHandler,
+  approveTaskHandler,
+  rejectTaskHandler,
 } from '../controllers/aiStudioController.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { aiRateLimiter } from '../middleware/rateLimiter.js';
@@ -39,7 +42,10 @@ router.post('/assistant/chat', requireAuth, aiRateLimiter, sendAssistantMessage)
 // Media Intelligence
 router.post('/media/analyze', requireAuth, aiRateLimiter, requirePermission('media:read'), analyzeMediaIntelligence);
 
-// Activity History & Settings
+// Activity History, Approval Tasks & Settings
+router.post('/generator/draft', requireAuth, aiRateLimiter, generateDraftHandler);
+router.post('/tasks/:id/approve', requireAuth, approveTaskHandler);
+router.post('/tasks/:id/reject', requireAuth, rejectTaskHandler);
 router.get('/activity', requireAuth, getActivityHistory);
 router.get('/settings', requireAuth, getAiSettingsHandler);
 router.put('/settings', requireAuth, requirePermission('settings:update'), updateAiSettingsHandler);
