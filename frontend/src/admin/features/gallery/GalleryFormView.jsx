@@ -3,6 +3,7 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function GalleryFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -111,7 +112,17 @@ export function GalleryFormView({ editId = null, onNavigate }) {
       featuredImage={formData.coverImage}
       onFeaturedImageChange={(coverImage) => setFormData((prev) => ({ ...prev, coverImage }))}
       featuredImageLabel="Album Cover Image"
-      onOpenAiAssistant={() => onNavigate('ai-media')}
+      aiModuleKey="gallery"
+      aiModuleLabel="Gallery Album"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Suggest Title', actionType: 'generate_title', prompt: 'Suggest an accurate, descriptive gallery album title based on the cover image and context.' },
+        { label: 'Generate Description', actionType: 'improve_copy', prompt: 'Write a concise, clean plain-text description for this gallery album.' },
+        { label: 'Generate SEO', actionType: 'generate_seo', prompt: 'Generate SEO title and meta description for this photo album.' },
+      ]}
+      onApplyAiField={(key, value) => setFormData((prev) => mergeAiFormPatch(prev, { [key]: value }))}
+      onApplyAiAll={(patch) => setFormData((prev) => mergeAiFormPatch(prev, patch))}
+      aiImageAnalyzeLabel="AI Analyze Cover Photo"
       previewContent={
         <div>
           <span className="badge badge-info">{formData.category}</span>

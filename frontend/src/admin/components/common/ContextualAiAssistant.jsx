@@ -11,6 +11,83 @@ import {
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
+/**
+ * Merges contextual AI suggestion payloads cleanly into module form state
+ * without clobbering unrelated fields or breaking module SEO schemas.
+ */
+export function mergeAiFormPatch(prev, patch = {}, { seoMode = 'standard', fieldMap = {} } = {}) {
+  const next = { ...prev };
+  const seoPatch = patch.seo && typeof patch.seo === 'object' ? patch.seo : {};
+  const nextSeoTitle = patch.seoTitle ?? seoPatch.metaTitle ?? seoPatch.seoTitle ?? seoPatch.title;
+  const nextMetaDesc = patch.metaDescription ?? seoPatch.metaDescription;
+  const nextTags = patch.tags ?? seoPatch.tags ?? seoPatch.focusKeywords;
+
+  Object.entries(patch).forEach(([rawKey, value]) => {
+    if (value === undefined || value === null || value === '') return;
+    if (['seo', 'seoTitle', 'metaDescription', 'tags'].includes(rawKey)) return;
+
+    const targetKey = fieldMap[rawKey] || rawKey;
+    if (targetKey === 'features' && Array.isArray(value) && Array.isArray(prev.features)) {
+      next.features = value.map((item, idx) =>
+        typeof item === 'string'
+          ? { title: item, description: '', icon: 'CheckCircle', order: idx + 1 }
+          : { icon: 'CheckCircle', order: idx + 1, ...item }
+      );
+      return;
+    }
+
+    if (targetKey === 'faqs' && Array.isArray(value) && Array.isArray(prev.faqs)) {
+      next.faqs = value.filter((f) => f && (f.question || f.answer));
+      return;
+    }
+
+    if (targetKey in prev) {
+      next[targetKey] = value;
+    }
+  });
+
+  if (patch.title && 'slug' in prev && !prev.slug && typeof patch.title === 'string') {
+    next.slug = patch.title
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  if (nextTags && 'tags' in prev) {
+    if (Array.isArray(nextTags)) {
+      next.tags = typeof prev.tags === 'string' ? nextTags.join(', ') : nextTags;
+    } else if (typeof nextTags === 'string') {
+      next.tags = typeof prev.tags === 'string' ? nextTags : nextTags.split(',').map((t) => t.trim()).filter(Boolean);
+    }
+  }
+
+  if (prev.seo && (nextSeoTitle || nextMetaDesc || (seoMode === 'portfolio' && nextTags))) {
+    if (seoMode === 'portfolio') {
+      const keywords = Array.isArray(nextTags)
+        ? nextTags
+        : typeof nextTags === 'string'
+        ? nextTags.split(',').map((t) => t.trim()).filter(Boolean)
+        : prev.seo.focusKeywords;
+      next.seo = {
+        ...prev.seo,
+        ...(nextSeoTitle ? { metaTitle: nextSeoTitle, ogTitle: prev.seo.ogTitle || nextSeoTitle } : {}),
+        ...(nextMetaDesc ? { metaDescription: nextMetaDesc, ogDescription: prev.seo.ogDescription || nextMetaDesc } : {}),
+        ...(keywords ? { focusKeywords: keywords } : {}),
+      };
+    } else {
+      next.seo = {
+        ...prev.seo,
+        ...(nextSeoTitle ? { title: nextSeoTitle } : {}),
+        ...(nextMetaDesc ? { metaDescription: nextMetaDesc } : {}),
+      };
+    }
+  }
+
+  return next;
+}
+
 export function ContextualAiAssistant({
   isOpen,
   onClose,

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api, resolveMediaUrl } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function SliderFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -98,7 +99,25 @@ export function SliderFormView({ editId = null, onNavigate }) {
       featuredImage={formData.mediaType === 'image' ? formData.mediaUrl : ''}
       onFeaturedImageChange={(mediaUrl) => setFormData((prev) => ({ ...prev, mediaUrl }))}
       featuredImageLabel="Banner Media Asset"
-      onOpenAiAssistant={() => onNavigate('ai-assistant')}
+      aiModuleKey="slider"
+      aiModuleLabel="Hero Slider"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Generate Headline', actionType: 'generate_headline', prompt: 'Create a punchy hero banner headline (title) based on the banner image and context.' },
+        { label: 'Generate Subtitle', actionType: 'generate_subtitle', prompt: 'Write a crisp, high-impact hero subtitle matching the headline.' },
+        { label: 'Suggest CTA', actionType: 'suggest_cta', prompt: 'Suggest concise, high-converting CTA button text and target route hint.' },
+      ]}
+      onApplyAiField={(key, value) =>
+        setFormData((prev) =>
+          mergeAiFormPatch(prev, { [key]: value }, { fieldMap: { headline: 'title', cta: 'ctaText' } })
+        )
+      }
+      onApplyAiAll={(patch) =>
+        setFormData((prev) =>
+          mergeAiFormPatch(prev, patch, { fieldMap: { headline: 'title', cta: 'ctaText' } })
+        )
+      }
+      aiImageAnalyzeLabel="AI Analyze Banner Visual"
       previewContent={
         <div
           style={{

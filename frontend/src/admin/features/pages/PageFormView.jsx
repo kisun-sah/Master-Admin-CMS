@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
 import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function PageFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -142,7 +143,38 @@ export function PageFormView({ editId = null, onNavigate }) {
       featuredImage={formData.featuredImage}
       onFeaturedImageChange={(featuredImage) => setFormData((prev) => ({ ...prev, featuredImage }))}
       featuredImageLabel="Featured Page Banner"
-      onOpenAiAssistant={() => onNavigate('ai-assistant')}
+      aiModuleKey="page"
+      aiModuleLabel="CMS Page"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Generate Page Content', actionType: 'generate_content', prompt: 'Generate structured HTML page content, headline, and concise excerpt for this CMS page.' },
+        { label: 'Improve Sections', actionType: 'improve_copy', prompt: 'Polish the existing page block content and excerpt for clarity and engagement.' },
+        { label: 'Generate Metadata', actionType: 'generate_seo', prompt: 'Generate SEO page title and meta description.' },
+      ]}
+      onApplyAiField={(key, value) =>
+        setFormData((prev) => {
+          const next = mergeAiFormPatch(prev, { [key]: value });
+          if (['content', 'body'].includes(key) && typeof value === 'string' && prev.blocks.length > 0) {
+            const blocks = [...prev.blocks];
+            blocks[0] = { ...blocks[0], content: value };
+            next.blocks = blocks;
+          }
+          return next;
+        })
+      }
+      onApplyAiAll={(patch) =>
+        setFormData((prev) => {
+          const next = mergeAiFormPatch(prev, patch);
+          const htmlSection = patch.content || patch.body;
+          if (typeof htmlSection === 'string' && prev.blocks.length > 0) {
+            const blocks = [...prev.blocks];
+            blocks[0] = { ...blocks[0], content: htmlSection };
+            next.blocks = blocks;
+          }
+          return next;
+        })
+      }
+      aiImageAnalyzeLabel="AI Analyze Page Banner"
       previewContent={
         <div>
           <h1 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '8px' }}>{formData.title || 'Untitled Page'}</h1>

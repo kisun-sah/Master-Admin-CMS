@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
 import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function BlogFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -120,7 +121,18 @@ export function BlogFormView({ editId = null, onNavigate }) {
       onSubmit={() => persist()}
       featuredImage={formData.featuredImage}
       onFeaturedImageChange={(featuredImage) => setFormData((prev) => ({ ...prev, featuredImage }))}
-      onOpenAiAssistant={() => onNavigate('ai-assistant')}
+      aiModuleKey="blog"
+      aiModuleLabel="Blog Article"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Write Article', actionType: 'write_article', prompt: 'Write a structured, engaging blog article body with clear H2 headings and excerpt based on the title and category.' },
+        { label: 'Improve Copy', actionType: 'improve_copy', prompt: 'Polish the article body and excerpt for clarity, flow, and readability while keeping existing facts.' },
+        { label: 'Generate Headings', actionType: 'generate_headings', prompt: 'Restructure the article with clear scannable H2 and H3 section headings.' },
+        { label: 'Generate SEO', actionType: 'generate_seo', prompt: 'Generate optimized SEO title, meta description, and relevant article tags.' },
+      ]}
+      onApplyAiField={(key, value) => setFormData((prev) => mergeAiFormPatch(prev, { [key]: value }))}
+      onApplyAiAll={(patch) => setFormData((prev) => mergeAiFormPatch(prev, patch))}
+      aiImageAnalyzeLabel="AI Analyze Article Image"
       previewContent={
         <article style={{ maxWidth: '800px', margin: '0 auto' }}>
           <h1 style={{ fontSize: '28px', fontWeight: 800, marginBottom: '12px' }}>

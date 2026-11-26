@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
+import { ContextualAiAssistant, mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
+import { AiImageAnalyzeButton } from '../../components/common/AiImageAnalyzeButton.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
@@ -24,6 +26,7 @@ import {
   Move,
   Tag,
   ArrowUpDown,
+  Sparkles,
 } from 'lucide-react';
 
 export function GalleryView({ onNavigate }) {
@@ -92,6 +95,7 @@ export function GalleryView({ onNavigate }) {
   const [savingImage, setSavingImage] = useState(false);
   const [deleteImageId, setDeleteImageId] = useState(null);
   const [deletingImage, setDeletingImage] = useState(false);
+  const [isImageAiOpen, setIsImageAiOpen] = useState(false);
 
   // Add from Media Library
   const [isMediaPickerForImageOpen, setIsMediaPickerForImageOpen] = useState(false);
@@ -1095,17 +1099,61 @@ export function GalleryView({ onNavigate }) {
       >
         <form onSubmit={handleSaveImage} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {editingImage && (
-            <div style={{ textAlign: 'center', marginBottom: '8px' }}>
-              <img
-                src={editingImage.imageUrl}
-                alt={editingImage.title}
-                style={{
-                  maxHeight: '160px',
-                  maxWidth: '100%',
-                  objectFit: 'contain',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border)',
-                }}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '6px' }}>
+              <div style={{ textAlign: 'center' }}>
+                <img
+                  src={editingImage.imageUrl}
+                  alt={editingImage.title}
+                  style={{
+                    maxHeight: '160px',
+                    maxWidth: '100%',
+                    objectFit: 'contain',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border)',
+                  }}
+                />
+              </div>
+              <AiImageAnalyzeButton
+                moduleKey="gallery"
+                imageUrl={editingImage.imageUrl}
+                currentFields={imageFormData}
+                onApplySuggestions={(s) =>
+                  setImageFormData((prev) =>
+                    mergeAiFormPatch(prev, s, { fieldMap: { description: 'caption' } })
+                  )
+                }
+                label="AI Analyze Photo & Generate Title/Alt Text"
+              />
+              <button
+                type="button"
+                className={`btn btn-sm ${isImageAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setIsImageAiOpen((prev) => !prev)}
+                style={!isImageAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+              >
+                <Sparkles size={13} /> {isImageAiOpen ? 'Hide AI Assistant' : 'Open AI Photo Assistant'}
+              </button>
+              <ContextualAiAssistant
+                isOpen={isImageAiOpen}
+                onClose={() => setIsImageAiOpen(false)}
+                moduleKey="gallery"
+                moduleLabel="Gallery Photo"
+                imageUrl={editingImage.imageUrl}
+                currentFields={imageFormData}
+                quickActions={[
+                  { label: 'Generate Title', actionType: 'generate_title', prompt: 'Suggest an accurate, concise title for this gallery photo.' },
+                  { label: 'Generate Alt Text', actionType: 'generate_alt', prompt: 'Write accessible SEO altText describing what is shown in the photo.' },
+                  { label: 'Write Caption', actionType: 'generate_caption', prompt: 'Write a clean caption summarizing the photo for visitors.' },
+                ]}
+                onApplyField={(k, v) =>
+                  setImageFormData((prev) =>
+                    mergeAiFormPatch(prev, { [k]: v }, { fieldMap: { description: 'caption' } })
+                  )
+                }
+                onApplyAll={(patch) =>
+                  setImageFormData((prev) =>
+                    mergeAiFormPatch(prev, patch, { fieldMap: { description: 'caption' } })
+                  )
+                }
               />
             </div>
           )}

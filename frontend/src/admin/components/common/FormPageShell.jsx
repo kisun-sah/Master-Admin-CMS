@@ -10,6 +10,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { MediaPickerModal } from './MediaPickerModal.jsx';
+import { ContextualAiAssistant } from './ContextualAiAssistant.jsx';
+import { AiImageAnalyzeButton } from './AiImageAnalyzeButton.jsx';
 import { resolveMediaUrl } from '../../lib/api.js';
 
 export function FormPageShell({
@@ -33,12 +35,20 @@ export function FormPageShell({
   onFeaturedImageChange,
   featuredImageLabel = 'Featured Image',
   onOpenAiAssistant,
+  aiModuleKey = '',
+  aiModuleLabel = '',
+  aiCurrentFields = {},
+  aiQuickActions = [],
+  onApplyAiField,
+  onApplyAiAll,
+  aiImageAnalyzeLabel = 'AI Analyze Image',
   previewContent = null,
   sidebarExtra = null,
   children,
 }) {
   const [previewMode, setPreviewMode] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
 
   if (loading) {
     return (
@@ -112,12 +122,16 @@ export function FormPageShell({
             </button>
           )}
 
-          {onOpenAiAssistant && (
+          {(aiModuleKey || onOpenAiAssistant) && (
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onOpenAiAssistant}
-              style={{ borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' }}
+              className={`btn btn-sm ${aiPanelOpen ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => (aiModuleKey ? setAiPanelOpen((prev) => !prev) : onOpenAiAssistant?.())}
+              style={
+                aiPanelOpen
+                  ? undefined
+                  : { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' }
+              }
             >
               <Sparkles size={14} /> AI Assistant
             </button>
@@ -171,7 +185,7 @@ export function FormPageShell({
           className="form-page-grid"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1fr) 320px',
+            gridTemplateColumns: aiModuleKey && aiPanelOpen ? 'minmax(0, 1fr) 360px' : 'minmax(0, 1fr) 320px',
             gap: '20px',
             alignItems: 'start',
           }}
@@ -181,8 +195,22 @@ export function FormPageShell({
             {children}
           </div>
 
-          {/* Right Inspector Rail: Publishing + Featured Media + Extra */}
+          {/* Right Inspector Rail: Contextual AI + Publishing + Featured Media + Extra */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {aiModuleKey && aiPanelOpen && (
+              <ContextualAiAssistant
+                isOpen={aiPanelOpen}
+                onClose={() => setAiPanelOpen(false)}
+                moduleKey={aiModuleKey}
+                moduleLabel={aiModuleLabel}
+                currentFields={aiCurrentFields}
+                imageUrl={featuredImage || ''}
+                quickActions={aiQuickActions}
+                onApplyField={onApplyAiField}
+                onApplyAll={onApplyAiAll}
+              />
+            )}
+
             {onStatusChange && (
               <div className="card">
                 <div className="card-header">
@@ -265,6 +293,16 @@ export function FormPageShell({
                   >
                     <ImageIcon size={14} /> Browse Media Library
                   </button>
+
+                  {aiModuleKey && onApplyAiAll && (
+                    <AiImageAnalyzeButton
+                      moduleKey={aiModuleKey}
+                      imageUrl={featuredImage || ''}
+                      currentFields={aiCurrentFields}
+                      onApplySuggestions={onApplyAiAll}
+                      label={aiImageAnalyzeLabel}
+                    />
+                  )}
                 </div>
               </div>
             )}

@@ -3,6 +3,8 @@ import { api, resolveMediaUrl } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { ContextualAiAssistant } from '../../components/common/ContextualAiAssistant.jsx';
+import { AiImageAnalyzeButton } from '../../components/common/AiImageAnalyzeButton.jsx';
 import {
   UploadCloud,
   Search,
@@ -15,6 +17,7 @@ import {
   Copy,
   Info,
   Image as ImageIcon,
+  Sparkles,
 } from 'lucide-react';
 
 export function MediaView() {
@@ -35,6 +38,7 @@ export function MediaView() {
   const [altText, setAltText] = useState('');
   const [caption, setCaption] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   // Delete confirm state
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -566,6 +570,49 @@ export function MediaView() {
                   </button>
                 </div>
               </div>
+
+              {selectedAsset.mediaType === 'image' && (
+                <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <AiImageAnalyzeButton
+                    moduleKey="media"
+                    imageUrl={selectedAsset.url}
+                    currentFields={{ originalName: selectedAsset.originalName, altText, caption }}
+                    onApplySuggestions={(s) => {
+                      if (s.altText) setAltText(s.altText);
+                      if (s.caption) setCaption(s.caption);
+                    }}
+                    label="AI Analyze Image & Alt Text"
+                  />
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${isAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => setIsAiOpen((prev) => !prev)}
+                    style={!isAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+                  >
+                    <Sparkles size={13} /> {isAiOpen ? 'Hide AI Assistant' : 'Open AI Metadata Assistant'}
+                  </button>
+                  <ContextualAiAssistant
+                    isOpen={isAiOpen}
+                    onClose={() => setIsAiOpen(false)}
+                    moduleKey="media"
+                    moduleLabel="Media Asset"
+                    imageUrl={selectedAsset.url}
+                    currentFields={{ originalName: selectedAsset.originalName, altText, caption }}
+                    quickActions={[
+                      { label: 'Generate Alt Text', actionType: 'generate_alt', prompt: 'Generate concise, accessible SEO altText under 125 characters describing this visual asset.' },
+                      { label: 'Generate Caption', actionType: 'generate_caption', prompt: 'Write a descriptive internal caption and metadata summary for this asset.' },
+                    ]}
+                    onApplyField={(key, val) => {
+                      if (key === 'altText') setAltText(String(val));
+                      if (key === 'caption') setCaption(String(val));
+                    }}
+                    onApplyAll={(patch) => {
+                      if (patch.altText) setAltText(String(patch.altText));
+                      if (patch.caption) setCaption(String(patch.caption));
+                    }}
+                  />
+                </div>
+              )}
 
               <div className="form-group">
                 <label className="form-label">Accessible Alt Text (for SEO & Screen Readers)</label>

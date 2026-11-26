@@ -3,6 +3,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { api, resolveMediaUrl } from '../../lib/api.js';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
 import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
+import { ContextualAiAssistant, mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
+import { AiImageAnalyzeButton } from '../../components/common/AiImageAnalyzeButton.jsx';
 import {
   Save,
   Rocket,
@@ -26,6 +28,7 @@ import {
   ListOrdered,
   Layers,
   ChevronDown,
+  Sparkles,
 } from 'lucide-react';
 
 const PRODUCT_SUBCATEGORIES = [
@@ -55,6 +58,7 @@ export function ProjectProductFormView({
   const [categories, setCategories] = useState([]);
   const [technologiesList, setTechnologiesList] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [loadedEditItem, setLoadedEditItem] = useState(null);
   const activeEditingItem = editingItem || loadedEditItem;
 
@@ -518,7 +522,19 @@ export function ProjectProductFormView({
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`btn ${aiPanelOpen ? 'btn-primary' : 'btn-secondary'}`}
+            style={
+              aiPanelOpen
+                ? { display: 'flex', alignItems: 'center', gap: '6px' }
+                : { display: 'flex', alignItems: 'center', gap: '6px', borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' }
+            }
+            onClick={() => setAiPanelOpen((prev) => !prev)}
+          >
+            <Sparkles size={16} /> AI Assistant
+          </button>
           <button
             type="button"
             className="btn btn-secondary"
@@ -540,8 +556,16 @@ export function ProjectProductFormView({
         </div>
       </div>
 
-      {/* Main Tabbed Form Container */}
-      <div className="card">
+      {/* Main Tabbed Form Container + Optional Contextual AI Sidebar */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: aiPanelOpen ? 'minmax(0, 1fr) 360px' : 'minmax(0, 1fr)',
+          gap: '20px',
+          alignItems: 'start',
+        }}
+      >
+        <div className="card">
         {/* Tab Navigation Header */}
         <div className="tabs-header" style={{ padding: '0 20px', marginBottom: 0, overflowX: 'auto' }}>
           <button
@@ -832,6 +856,22 @@ export function ProjectProductFormView({
                           >
                             <Trash2 size={14} /> Remove
                           </button>
+                        </div>
+                        <div style={{ marginTop: '10px' }}>
+                          <AiImageAnalyzeButton
+                            moduleKey={isProduct ? 'product' : 'project'}
+                            imageUrl={formData.featuredImage}
+                            currentFields={{
+                              title: formData.title,
+                              category: formData.category,
+                              subcategory: formData.subcategory,
+                              shortDescription: formData.shortDescription,
+                            }}
+                            onApplySuggestions={(patch) =>
+                              setFormData((prev) => mergeAiFormPatch(prev, patch, { seoMode: 'portfolio' }))
+                            }
+                            label={isProduct ? 'AI Analyze Product Image' : 'AI Analyze Project Image'}
+                          />
                         </div>
                       </div>
                     ) : (
@@ -2014,6 +2054,48 @@ export function ProjectProductFormView({
             </div>
           )}
         </div>
+      </div>
+
+        {aiPanelOpen && (
+          <ContextualAiAssistant
+            isOpen={aiPanelOpen}
+            onClose={() => setAiPanelOpen(false)}
+            moduleKey={isProduct ? 'product' : 'project'}
+            moduleLabel={isProduct ? 'Digital Product' : 'Project Showcase'}
+            imageUrl={formData.featuredImage}
+            currentFields={{
+              itemType: formData.itemType,
+              title: formData.title,
+              category: formData.category,
+              subcategory: formData.subcategory,
+              shortDescription: formData.shortDescription,
+              fullDescription: formData.fullDescription,
+              features: formData.features,
+              faqs: formData.faqs,
+              seo: formData.seo,
+            }}
+            quickActions={
+              isProduct
+                ? [
+                    { label: 'Improve Product Copy', actionType: 'improve_copy', prompt: 'Improve shortDescription and fullDescription strictly from supplied details and product image without inventing technical specs.' },
+                    { label: 'Generate Highlights', actionType: 'generate_features', prompt: 'Suggest structured key product highlights (features array of { title, description }) supported by provided info.' },
+                    { label: 'Generate SEO', actionType: 'generate_seo', prompt: 'Generate SEO metaTitle, metaDescription, and focusKeywords for this product.' },
+                  ]
+                : [
+                    { label: 'Improve Description', actionType: 'improve_copy', prompt: 'Improve project shortDescription and semantic HTML fullDescription cleanly.' },
+                    { label: 'Suggest Key Features', actionType: 'generate_features', prompt: 'Suggest structured project features ({ title, description }) based on project summary and category.' },
+                    { label: 'Generate FAQs', actionType: 'generate_faqs', prompt: 'Create 3 concise project FAQs ({ question, answer }) grounded in supplied project details.' },
+                    { label: 'Generate SEO', actionType: 'generate_seo', prompt: 'Generate SEO metaTitle, metaDescription, and focusKeywords for this project.' },
+                  ]
+            }
+            onApplyField={(key, val) =>
+              setFormData((prev) => mergeAiFormPatch(prev, { [key]: val }, { seoMode: 'portfolio' }))
+            }
+            onApplyAll={(patch) =>
+              setFormData((prev) => mergeAiFormPatch(prev, patch, { seoMode: 'portfolio' }))
+            }
+          />
+        )}
       </div>
 
       {/* Global Media Picker Modal */}

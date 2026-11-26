@@ -3,9 +3,10 @@ import { DataTable } from '../../components/ui/DataTable.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
+import { ContextualAiAssistant, mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Sparkles } from 'lucide-react';
 
 export function FAQsView() {
   const { addToast } = useAuth();
@@ -25,6 +26,7 @@ export function FAQsView() {
 
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   const fetchFaqs = async () => {
     try {
@@ -193,6 +195,33 @@ export function FAQsView() {
         }
       >
         <form onSubmit={handleSave}>
+          <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${isAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setIsAiOpen((prev) => !prev)}
+                style={!isAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+              >
+                <Sparkles size={13} /> {isAiOpen ? 'Hide AI Assistant' : 'AI FAQ Assistant'}
+              </button>
+            </div>
+            <ContextualAiAssistant
+              isOpen={isAiOpen}
+              onClose={() => setIsAiOpen(false)}
+              moduleKey="faq"
+              moduleLabel="FAQ"
+              currentFields={formData}
+              quickActions={[
+                { label: 'Draft Clear Answer', actionType: 'generate_answer', prompt: 'Draft a helpful, concise plain-text answer to this question grounded in KBR Digital Solution context.' },
+                { label: 'Improve Existing Answer', actionType: 'improve_copy', prompt: 'Improve the clarity and customer friendliness of the existing FAQ question and answer.' },
+                { label: 'Suggest Category', actionType: 'suggest_category', prompt: 'Suggest an appropriate FAQ category (e.g. Services, Billing, Technical, General).' },
+              ]}
+              onApplyField={(k, v) => setFormData((prev) => mergeAiFormPatch(prev, { [k]: v }))}
+              onApplyAll={(patch) => setFormData((prev) => mergeAiFormPatch(prev, patch))}
+            />
+          </div>
+
           <div className="form-group">
             <label className="form-label">Question</label>
             <input

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
-import { Compass, Plus, Trash2, ArrowUp, ArrowDown, ExternalLink, Save } from 'lucide-react';
+import { ContextualAiAssistant } from '../../components/common/ContextualAiAssistant.jsx';
+import { Compass, Plus, Trash2, ArrowUp, ArrowDown, ExternalLink, Save, Sparkles } from 'lucide-react';
 
 export function NavigationView() {
   const { addToast } = useAuth();
@@ -10,6 +11,7 @@ export function NavigationView() {
   const [menu, setMenu] = useState({ title: '', items: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   // New item modal
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -138,10 +140,59 @@ export function NavigationView() {
           </p>
         </div>
 
-        <button className="btn btn-primary" onClick={handleSaveAll} disabled={saving}>
-          <Save size={16} /> {saving ? 'Saving...' : 'Save Navigation Menu'}
-        </button>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`btn ${isAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setIsAiOpen((prev) => !prev)}
+            style={!isAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+          >
+            <Sparkles size={15} /> AI Menu Advisor
+          </button>
+          <button className="btn btn-primary" onClick={handleSaveAll} disabled={saving}>
+            <Save size={16} /> {saving ? 'Saving...' : 'Save Navigation Menu'}
+          </button>
+        </div>
       </div>
+
+      {isAiOpen && (
+        <div style={{ marginBottom: '20px' }}>
+          <ContextualAiAssistant
+            isOpen={isAiOpen}
+            onClose={() => setIsAiOpen(false)}
+            moduleKey="navigation"
+            moduleLabel="Navigation Menu"
+            currentFields={{ location: activeLocation, title: menu.title, items: menu.items }}
+            quickActions={[
+              { label: 'Suggest Menu Labels', actionType: 'suggest_labels', prompt: 'Suggest clearer, concise labels for this navigation location and return items as { label, url, target }.' },
+              { label: 'Suggest Hierarchy', actionType: 'suggest_hierarchy', prompt: 'Review and recommend an intuitive ordering/structure for items in this navigation menu.' },
+            ]}
+            onApplyField={(key, val) => {
+              if (key === 'title' && typeof val === 'string') {
+                setMenu((prev) => ({ ...prev, title: val }));
+              } else if (key === 'items' && Array.isArray(val)) {
+                const normalized = val
+                  .filter((i) => i && i.label && i.url)
+                  .map((i) => ({ label: String(i.label), url: String(i.url), target: i.target === '_blank' ? '_blank' : '_self' }));
+                if (normalized.length > 0) setMenu((prev) => ({ ...prev, items: normalized }));
+              }
+            }}
+            onApplyAll={(patch) => {
+              setMenu((prev) => {
+                const next = { ...prev };
+                if (patch.title) next.title = String(patch.title);
+                if (Array.isArray(patch.items)) {
+                  const normalized = patch.items
+                    .filter((i) => i && i.label && i.url)
+                    .map((i) => ({ label: String(i.label), url: String(i.url), target: i.target === '_blank' ? '_blank' : '_self' }));
+                  if (normalized.length > 0) next.items = normalized;
+                }
+                return next;
+              });
+            }}
+          />
+        </div>
+      )}
 
       <div className="card">
         <div className="tabs-header" style={{ padding: '0 20px', marginBottom: 0 }}>

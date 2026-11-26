@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
 import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function CareerFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -131,7 +132,17 @@ export function CareerFormView({ editId = null, onNavigate }) {
       featuredImage={formData.featuredImage}
       onFeaturedImageChange={(featuredImage) => setFormData((prev) => ({ ...prev, featuredImage }))}
       featuredImageLabel="Vacancy Banner Image"
-      onOpenAiAssistant={() => onNavigate('ai-assistant')}
+      aiModuleKey="career"
+      aiModuleLabel="Job Vacancy"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Format Job Description', actionType: 'improve_copy', prompt: 'Structure the role overview and responsibilities clearly based on the supplied job details.' },
+        { label: 'Generate Short Summary', actionType: 'generate_excerpt', prompt: 'Write a concise, compelling shortDescription summarizing this opening.' },
+        { label: 'Generate SEO', actionType: 'generate_seo', prompt: 'Generate SEO title and meta description for this career listing.' },
+      ]}
+      onApplyAiField={(key, value) => setFormData((prev) => mergeAiFormPatch(prev, { [key]: value }))}
+      onApplyAiAll={(patch) => setFormData((prev) => mergeAiFormPatch(prev, patch))}
+      aiImageAnalyzeLabel="AI Analyze Banner Image"
       sidebarExtra={
         <>
           <div className="form-group">

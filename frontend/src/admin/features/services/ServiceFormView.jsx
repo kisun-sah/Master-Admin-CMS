@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
 import { RichTextEditor } from '../../components/common/RichTextEditor.jsx';
 import { SEOPanel } from '../../components/common/SEOPanel.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function ServiceFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -120,7 +121,18 @@ export function ServiceFormView({ editId = null, onNavigate }) {
       onSubmit={() => persist()}
       featuredImage={formData.featuredImage}
       onFeaturedImageChange={(featuredImage) => setFormData((prev) => ({ ...prev, featuredImage }))}
-      onOpenAiAssistant={() => onNavigate('ai-assistant')}
+      aiModuleKey="service"
+      aiModuleLabel="Service"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Improve Description', actionType: 'improve_copy', prompt: 'Improve the service shortDescription and HTML content for enterprise clarity and value proposition.' },
+        { label: 'Generate Features', actionType: 'generate_features', prompt: 'Generate structured key features and deliverables inside semantic HTML content.' },
+        { label: 'Generate Benefits', actionType: 'generate_benefits', prompt: 'Add a clear client benefits section in semantic HTML plus concise CTA label.' },
+        { label: 'Generate SEO', actionType: 'generate_seo', prompt: 'Generate SEO title and meta description for this service page.' },
+      ]}
+      onApplyAiField={(key, value) => setFormData((prev) => mergeAiFormPatch(prev, { [key]: value }))}
+      onApplyAiAll={(patch) => setFormData((prev) => mergeAiFormPatch(prev, patch))}
+      aiImageAnalyzeLabel="AI Analyze Service Image"
       previewContent={
         <div>
           <span className="badge badge-info">{formData.category}</span>

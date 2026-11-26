@@ -4,9 +4,10 @@ import { Modal } from '../../components/ui/Modal.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
+import { ContextualAiAssistant, mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { Plus, Edit, Trash2, Star } from 'lucide-react';
+import { Plus, Edit, Trash2, Star, Sparkles } from 'lucide-react';
 
 export function TestimonialsView() {
   const { addToast } = useAuth();
@@ -31,6 +32,7 @@ export function TestimonialsView() {
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   const fetchItems = async () => {
     try {
@@ -245,6 +247,41 @@ export function TestimonialsView() {
         }
       >
         <form onSubmit={handleSave}>
+          <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${isAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setIsAiOpen((prev) => !prev)}
+                style={!isAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+              >
+                <Sparkles size={13} /> {isAiOpen ? 'Hide AI Assistant' : 'AI Format & Grammar Assist'}
+              </button>
+            </div>
+            <ContextualAiAssistant
+              isOpen={isAiOpen}
+              onClose={() => setIsAiOpen(false)}
+              moduleKey="testimonial"
+              moduleLabel="Testimonial"
+              currentFields={formData}
+              quickActions={[
+                { label: 'Format Quote', actionType: 'improve_copy', prompt: 'Format the supplied client quote cleanly without inventing a name, company, or fictional details.' },
+                { label: 'Fix Grammar', actionType: 'fix_grammar', prompt: 'Fix grammar, punctuation, and readability of the supplied quote while preserving authentic voice.' },
+                { label: 'Concise Excerpt', actionType: 'generate_excerpt', prompt: 'Create a tight, impactful version of the supplied testimonial quote.' },
+              ]}
+              onApplyField={(k, v) =>
+                setFormData((prev) =>
+                  mergeAiFormPatch(prev, { [k]: v }, { fieldMap: { excerpt: 'quote', description: 'quote' } })
+                )
+              }
+              onApplyAll={(patch) =>
+                setFormData((prev) =>
+                  mergeAiFormPatch(prev, patch, { fieldMap: { excerpt: 'quote', description: 'quote' } })
+                )
+              }
+            />
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="form-group">
               <label className="form-label">Client Name</label>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api, resolveMediaUrl } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { FormPageShell } from '../../components/common/FormPageShell.jsx';
+import { mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
 
 export function PopupFormView({ editId = null, onNavigate }) {
   const { addToast } = useAuth();
@@ -96,7 +97,25 @@ export function PopupFormView({ editId = null, onNavigate }) {
       featuredImage={formData.mediaUrl}
       onFeaturedImageChange={(mediaUrl) => setFormData((prev) => ({ ...prev, mediaUrl }))}
       featuredImageLabel="Popup Campaign Graphic"
-      onOpenAiAssistant={() => onNavigate('ai-assistant')}
+      aiModuleKey="popup"
+      aiModuleLabel="Popup Campaign"
+      aiCurrentFields={formData}
+      aiQuickActions={[
+        { label: 'Generate Heading', actionType: 'generate_headline', prompt: 'Write a clear, attention-grabbing popup heading (title).' },
+        { label: 'Generate Message', actionType: 'generate_copy', prompt: 'Write a concise, persuasive popup description (content) under 35 words.' },
+        { label: 'Suggest CTA & Rules', actionType: 'suggest_rules', prompt: 'Suggest compelling CTA text and best display frequency rule (once_per_session, once_per_day, or always).' },
+      ]}
+      onApplyAiField={(key, value) =>
+        setFormData((prev) =>
+          mergeAiFormPatch(prev, { [key]: value }, { fieldMap: { heading: 'title', description: 'content', cta: 'ctaText' } })
+        )
+      }
+      onApplyAiAll={(patch) =>
+        setFormData((prev) =>
+          mergeAiFormPatch(prev, patch, { fieldMap: { heading: 'title', description: 'content', cta: 'ctaText' } })
+        )
+      }
+      aiImageAnalyzeLabel="AI Analyze Campaign Image"
       previewContent={
         <div
           style={{

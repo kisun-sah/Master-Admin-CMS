@@ -4,9 +4,11 @@ import { Modal } from '../../components/ui/Modal.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
+import { ContextualAiAssistant, mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
+import { AiImageAnalyzeButton } from '../../components/common/AiImageAnalyzeButton.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { Plus, Edit, Trash2, Building, ExternalLink } from 'lucide-react';
+import { Plus, Edit, Trash2, Building, ExternalLink, Sparkles } from 'lucide-react';
 
 export function PartnersView() {
   const { addToast } = useAuth();
@@ -28,6 +30,7 @@ export function PartnersView() {
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   const fetchPartners = async () => {
     try {
@@ -215,6 +218,33 @@ export function PartnersView() {
         }
       >
         <form onSubmit={handleSave}>
+          <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${isAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setIsAiOpen((prev) => !prev)}
+                style={!isAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+              >
+                <Sparkles size={13} /> {isAiOpen ? 'Hide AI Assistant' : 'AI Partner & Logo Assist'}
+              </button>
+            </div>
+            <ContextualAiAssistant
+              isOpen={isAiOpen}
+              onClose={() => setIsAiOpen(false)}
+              moduleKey="partner"
+              moduleLabel="Partner"
+              imageUrl={formData.logo}
+              currentFields={formData}
+              quickActions={[
+                { label: 'Generate Logo Alt Text', actionType: 'generate_alt', prompt: 'Generate clean, concise brand logo altText using the partner name and visual logo context.' },
+                { label: 'Normalize Name / Details', actionType: 'improve_copy', prompt: 'Clean up the partner name or altText metadata clearly and neutrally.' },
+              ]}
+              onApplyField={(k, v) => setFormData((prev) => mergeAiFormPatch(prev, { [k]: v }))}
+              onApplyAll={(patch) => setFormData((prev) => mergeAiFormPatch(prev, patch))}
+            />
+          </div>
+
           <div className="form-group">
             <label className="form-label">Partner / Brand Name</label>
             <input
@@ -246,6 +276,19 @@ export function PartnersView() {
                 Browse Media
               </button>
             </div>
+            {formData.logo && (
+              <div style={{ marginTop: '8px' }}>
+                <AiImageAnalyzeButton
+                  moduleKey="partner"
+                  imageUrl={formData.logo}
+                  currentFields={formData}
+                  onApplySuggestions={(s) =>
+                    setFormData((prev) => ({ ...prev, altText: s.altText || prev.altText }))
+                  }
+                  label="AI Generate Logo Alt Text"
+                />
+              </div>
+            )}
           </div>
 
           <div className="form-group">

@@ -4,9 +4,11 @@ import { Modal } from '../../components/ui/Modal.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal.jsx';
+import { ContextualAiAssistant, mergeAiFormPatch } from '../../components/common/ContextualAiAssistant.jsx';
+import { AiImageAnalyzeButton } from '../../components/common/AiImageAnalyzeButton.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { Plus, Edit, Trash2, UserCheck } from 'lucide-react';
+import { Plus, Edit, Trash2, UserCheck, Sparkles } from 'lucide-react';
 
 export function TeamView() {
   const { addToast } = useAuth();
@@ -29,6 +31,7 @@ export function TeamView() {
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   const fetchTeam = async () => {
     try {
@@ -227,6 +230,43 @@ export function TeamView() {
         }
       >
         <form onSubmit={handleSave}>
+          <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${isAiOpen ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setIsAiOpen((prev) => !prev)}
+                style={!isAiOpen ? { borderColor: 'rgba(124, 58, 237, 0.35)', color: '#7C3AED' } : undefined}
+              >
+                <Sparkles size={13} /> {isAiOpen ? 'Hide AI Assistant' : 'AI Bio & Portrait Assist'}
+              </button>
+            </div>
+            <ContextualAiAssistant
+              isOpen={isAiOpen}
+              onClose={() => setIsAiOpen(false)}
+              moduleKey="team"
+              moduleLabel="Team Member"
+              imageUrl={formData.portrait}
+              currentFields={formData}
+              quickActions={[
+                { label: 'Format Supplied Bio', actionType: 'improve_copy', prompt: 'Polish and structure ONLY the supplied biography notes cleanly. Never invent credentials or biographical facts.' },
+                { label: 'Portrait Alt Text', actionType: 'generate_alt', prompt: 'Suggest neutral, accessible portrait alt text using only the supplied name/role or visible image framing.' },
+              ]}
+              onApplyField={(key, val) => {
+                if (key === 'altText') {
+                  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(String(val)).catch(() => {});
+                  addToast(`Portrait Alt Text: "${val}"`, 'info');
+                  return;
+                }
+                setFormData((prev) => mergeAiFormPatch(prev, { [key]: val }));
+              }}
+              onApplyAll={(patch) => {
+                if (patch.altText) addToast(`Portrait Alt Text: "${patch.altText}"`, 'info');
+                setFormData((prev) => mergeAiFormPatch(prev, patch));
+              }}
+            />
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="form-group">
               <label className="form-label">Full Name</label>
@@ -295,6 +335,20 @@ export function TeamView() {
                 Browse Media
               </button>
             </div>
+            {formData.portrait && (
+              <div style={{ marginTop: '8px' }}>
+                <AiImageAnalyzeButton
+                  moduleKey="team"
+                  imageUrl={formData.portrait}
+                  currentFields={{ name: formData.name, designation: formData.designation, bio: formData.bio }}
+                  onApplySuggestions={(s) => {
+                    if (s.bio) setFormData((prev) => ({ ...prev, bio: s.bio }));
+                    if (s.altText) addToast(`Portrait Alt Text: "${s.altText}"`, 'info');
+                  }}
+                  label="AI Suggest Portrait Alt Text"
+                />
+              </div>
+            )}
           </div>
 
           <div className="form-group">
