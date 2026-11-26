@@ -21,7 +21,11 @@ import {
 } from '../services/crmToolsService.js';
 import { recordAudit } from '../services/auditService.js';
 import { getFullMediaUrl } from './mediaController.js';
-import { generateSchemaAwareDraft, executeApprovedDraft } from '../services/crmWriteDispatcher.js';
+import {
+  generateSchemaAwareDraft,
+  executeApprovedDraft,
+  generateContextualSuggestions,
+} from '../services/crmWriteDispatcher.js';
 
 export async function getOrCreateAiSettings() {
   let settings = await AiSettings.findOne({ key: 'default' });
@@ -756,6 +760,96 @@ export async function rejectTaskHandler(req, res, next) {
 
     res.status(200).json({ success: true, data: { activity: activityLog } });
   } catch (error) {
+    next(error);
+  }
+}
+
+export async function contextAssistHandler(req, res, next) {
+  try {
+    const {
+      moduleKey = 'blog',
+      actionType = 'context_assist',
+      instruction = '',
+      currentFields = {},
+      imageUrl = '',
+    } = req.body || {};
+
+    const settings = await getOrCreateAiSettings();
+    const result = await generateContextualSuggestions({
+      user: req.user,
+      moduleKey,
+      actionType,
+      instruction,
+      currentFields,
+      imageUrl,
+      aiSettings: settings,
+    });
+
+    await logAiActivity(req, {
+      operation: 'context_assist',
+      targetModule: moduleKey,
+      promptSummary: String(instruction || actionType).slice(0, 140),
+      toolsUsed: [`context_assist(${moduleKey})`, ...(result.usedVision ? ['inspect_uploaded_media'] : [])],
+      modelUsed: result.model,
+      approvalStatus: 'not_required',
+      executionStatus: 'completed',
+      resultSummary: result.summaryNote,
+    });
+
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    if (error instanceof GeminiServiceError || error.status) {
+      return res.status(error.status || 500).json({
+        success: false,
+        error: { code: error.code || 'ERROR', message: error.message },
+      });
+    }
+    next(error);
+  }
+}
+
+export async function mediaAutofillHandler(req, res, next) {
+  try {
+    const { moduleKey = 'project', imageUrl = '', currentFields = {}, instruction = '' } = req.body || {};
+    if (!String(imageUrl || '').trim()) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'imageUrl is required for AI image analysis.' },
+      });
+    }
+
+    const settings = await getOrCreateAiSettings();
+    const result = await generateContextualSuggestions({
+      user: req.user,
+      moduleKey,
+      actionType: 'analyze_image',
+      instruction:
+        instruction ||
+        `Analyze the attached image carefully and propose accurate title, summary, description, category, altText, and SEO metadata for this ${moduleKey}.`,
+      currentFields,
+      imageUrl,
+      aiSettings: settings,
+    });
+
+    await logAiActivity(req, {
+      operation: 'media_autofill',
+      targetModule: moduleKey,
+      promptSummary: `Auto-fill from image for ${moduleKey}`,
+      toolsUsed: ['inspect_uploaded_media', `context_assist(${moduleKey})`],
+      modelUsed: result.model,
+      approvalStatus: 'not_required',
+      executionStatus: 'completed',
+      resultSummary: result.summaryNote,
+    });
+
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    if (error instanceof GeminiServiceError || error.status) {
+      return res.status(error.status || 500).json({
+        success: false,
+        error: { code: error.code || 'ERROR', message: error.message },
+      });
+    }
     next(error);
   }
 }

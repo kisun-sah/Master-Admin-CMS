@@ -17,6 +17,8 @@ import {
   generateDraftHandler,
   approveTaskHandler,
   rejectTaskHandler,
+  contextAssistHandler,
+  mediaAutofillHandler,
 } from '../controllers/aiStudioController.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { aiRateLimiter } from '../middleware/rateLimiter.js';
@@ -41,6 +43,10 @@ router.post('/assistant/chat', requireAuth, aiRateLimiter, sendAssistantMessage)
 
 // Media Intelligence
 router.post('/media/analyze', requireAuth, aiRateLimiter, requirePermission('media:read'), analyzeMediaIntelligence);
+
+// Contextual Form Assist & Image Auto-Fill
+router.post('/context-assist', requireAuth, aiRateLimiter, contextAssistHandler);
+router.post('/media/autofill', requireAuth, aiRateLimiter, mediaAutofillHandler);
 
 // Activity History, Approval Tasks & Settings
 router.post('/generator/draft', requireAuth, aiRateLimiter, generateDraftHandler);

@@ -8,6 +8,14 @@ import { BlogPost } from '../models/BlogPost.js';
 import { Page } from '../models/Page.js';
 import { Service } from '../models/Service.js';
 import { Slider } from '../models/Slider.js';
+import { Popup } from '../models/Popup.js';
+import { FAQ } from '../models/FAQ.js';
+import { GalleryAlbum } from '../models/GalleryAlbum.js';
+import { Testimonial } from '../models/Testimonial.js';
+import { TeamMember } from '../models/TeamMember.js';
+import { Partner } from '../models/Partner.js';
+import { NavigationMenu } from '../models/NavigationMenu.js';
+import { JobVacancy } from '../models/JobVacancy.js';
 import { MediaAsset } from '../models/MediaAsset.js';
 import { generateWithGemini } from './geminiService.js';
 
@@ -68,6 +76,94 @@ export const MODULE_DEFINITIONS = {
     selectFields: 'title subtitle mediaType mediaUrl ctaText ctaLink order status updatedAt',
     requiredFields: ['title', 'mediaUrl'],
     schemaFields: ['title', 'subtitle', 'mediaType', 'mediaUrl', 'mobileMediaUrl', 'ctaText', 'ctaLink', 'order', 'status'],
+  },
+  popup: {
+    label: 'Popups & Alerts',
+    model: Popup,
+    baseFilter: {},
+    readPerm: 'popups:read',
+    createPerm: 'popups:manage',
+    updatePerm: 'popups:manage',
+    selectFields: 'title content mediaUrl ctaText ctaLink frequency status updatedAt',
+    requiredFields: ['title'],
+    schemaFields: ['title', 'content', 'mediaUrl', 'ctaText', 'ctaLink', 'frequency', 'status'],
+  },
+  faq: {
+    label: 'FAQs',
+    model: FAQ,
+    baseFilter: {},
+    readPerm: 'faqs:read',
+    createPerm: 'faqs:manage',
+    updatePerm: 'faqs:manage',
+    selectFields: 'question answer category order status updatedAt',
+    requiredFields: ['question', 'answer'],
+    schemaFields: ['question', 'answer', 'category', 'order', 'status'],
+  },
+  gallery: {
+    label: 'Organization Gallery',
+    model: GalleryAlbum,
+    baseFilter: { isDeleted: false },
+    readPerm: 'gallery:read',
+    createPerm: 'gallery:manage',
+    updatePerm: 'gallery:manage',
+    selectFields: 'title slug description coverImage category eventDate imageCount status updatedAt seo',
+    requiredFields: ['title'],
+    schemaFields: ['title', 'slug', 'description', 'coverImage', 'category', 'eventDate', 'displayOrder', 'status', 'seo'],
+  },
+  testimonial: {
+    label: 'Testimonials',
+    model: Testimonial,
+    baseFilter: {},
+    readPerm: 'testimonials:read',
+    createPerm: 'testimonials:manage',
+    updatePerm: 'testimonials:manage',
+    selectFields: 'clientName clientRole company avatar rating quote status featured updatedAt',
+    requiredFields: ['clientName', 'quote'],
+    schemaFields: ['clientName', 'clientRole', 'company', 'avatar', 'rating', 'quote', 'order', 'status', 'featured'],
+  },
+  team: {
+    label: 'Team Members',
+    model: TeamMember,
+    baseFilter: {},
+    readPerm: 'team:read',
+    createPerm: 'team:manage',
+    updatePerm: 'team:manage',
+    selectFields: 'name designation bio portrait order status updatedAt',
+    requiredFields: ['name', 'designation'],
+    schemaFields: ['name', 'designation', 'bio', 'portrait', 'order', 'status'],
+  },
+  partner: {
+    label: 'Partners',
+    model: Partner,
+    baseFilter: {},
+    readPerm: 'partners:read',
+    createPerm: 'partners:manage',
+    updatePerm: 'partners:manage',
+    selectFields: 'name logo websiteUrl altText order status updatedAt',
+    requiredFields: ['name', 'logo'],
+    schemaFields: ['name', 'logo', 'websiteUrl', 'altText', 'order', 'status'],
+  },
+  navigation: {
+    label: 'Navigation Menus',
+    model: NavigationMenu,
+    baseFilter: {},
+    readPerm: 'menus:read',
+    createPerm: 'menus:manage',
+    updatePerm: 'menus:manage',
+    selectFields: 'location title items updatedAt',
+    requiredFields: ['location', 'title'],
+    schemaFields: ['location', 'title', 'items'],
+  },
+  career: {
+    label: 'Jobs & Careers',
+    model: JobVacancy,
+    baseFilter: { isDeleted: false },
+    readPerm: 'careers:read',
+    createPerm: 'careers:manage',
+    updatePerm: 'careers:manage',
+    selectFields: 'title slug department employmentType location workMode openings status updatedAt seo',
+    requiredFields: ['title', 'shortDescription', 'description'],
+    schemaFields: ['title', 'slug', 'department', 'employmentType', 'location', 'workMode', 'shortDescription', 'description', 'responsibilities', 'requirements', 'status', 'seo'],
   },
   page: {
     label: 'Pages & Blocks',
@@ -159,28 +255,39 @@ export async function getCrmOverview(user) {
       continue;
     }
 
-    if (key === 'slider') {
+    if (key === 'slider' || key === 'popup' || key === 'team' || key === 'partner') {
       const [total, active, inactive] = await Promise.all([
-        Slider.countDocuments({}),
-        Slider.countDocuments({ status: 'active' }),
-        Slider.countDocuments({ status: 'inactive' }),
+        def.model.countDocuments(def.baseFilter),
+        def.model.countDocuments({ ...def.baseFilter, status: 'active' }),
+        def.model.countDocuments({ ...def.baseFilter, status: 'inactive' }),
       ]);
-      overview.modules.slider = { total, published: active, draft: inactive };
+      overview.modules[key] = { total, published: active, draft: inactive };
       continue;
     }
 
+    if (key === 'navigation') {
+      const total = await def.model.countDocuments(def.baseFilter);
+      overview.modules[key] = { total, published: total, draft: 0 };
+      continue;
+    }
+
+    const hasSeo = ['page', 'blog', 'service', 'gallery', 'career'].includes(key);
     const [total, published, draft, missingSeo] = await Promise.all([
       def.model.countDocuments(def.baseFilter),
       def.model.countDocuments({ ...def.baseFilter, status: 'published' }),
       def.model.countDocuments({ ...def.baseFilter, status: 'draft' }),
-      def.model.countDocuments({
-        ...def.baseFilter,
-        $or: [{ 'seo.metaDescription': '' }, { 'seo.metaDescription': { $exists: false } }],
-      }),
+      hasSeo
+        ? def.model.countDocuments({
+            ...def.baseFilter,
+            $or: [{ 'seo.metaDescription': '' }, { 'seo.metaDescription': { $exists: false } }],
+          })
+        : Promise.resolve(0),
     ]);
 
     overview.modules[key] = { total, published, draft };
-    overview.metadataGaps[`${key}MissingSeoDescription`] = missingSeo;
+    if (hasSeo) {
+      overview.metadataGaps[`${key}MissingSeoDescription`] = missingSeo;
+    }
   }
 
   return overview;
@@ -199,7 +306,15 @@ export async function getModuleList(user, moduleKey, { status, search, limit = 1
   if (status && status !== 'all') filter.status = status;
   if (search) {
     const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ title: regex }, { originalName: regex }, { slug: regex }, { category: regex }];
+    filter.$or = [
+      { title: regex },
+      { name: regex },
+      { clientName: regex },
+      { question: regex },
+      { originalName: regex },
+      { slug: regex },
+      { category: regex },
+    ];
   }
 
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 15));

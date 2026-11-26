@@ -4,6 +4,13 @@ import { BlogPost } from '../models/BlogPost.js';
 import { Page } from '../models/Page.js';
 import { Service } from '../models/Service.js';
 import { Slider } from '../models/Slider.js';
+import { Popup } from '../models/Popup.js';
+import { FAQ } from '../models/FAQ.js';
+import { GalleryAlbum } from '../models/GalleryAlbum.js';
+import { Testimonial } from '../models/Testimonial.js';
+import { TeamMember } from '../models/TeamMember.js';
+import { Partner } from '../models/Partner.js';
+import { JobVacancy } from '../models/JobVacancy.js';
 import { sanitizeRichHtml } from '../utils/htmlSanitizer.js';
 import { generateWithGemini } from './geminiService.js';
 import {
@@ -275,6 +282,127 @@ export async function validateAndNormalizeDraft(
         warnings.push(`Slug '${slug}' already exists; adjusted automatically.`);
       }
     }
+  } else if (moduleKey === 'popup') {
+    const title = String(p.title || '').trim();
+    const mediaUrl = String(p.mediaUrl ?? fallbackImageUrl ?? '').trim();
+    if (!title) errors.push('Popup title is required.');
+    if (mediaUrl && !isSafeMediaRef(mediaUrl)) errors.push('Popup mediaUrl must be a valid /uploads/ path or http(s) URL.');
+    data = {
+      title,
+      content: String(p.content || '').trim(),
+      mediaUrl,
+      ctaText: String(p.ctaText || 'Learn More').trim(),
+      ctaLink: String(p.ctaLink || '/contact').trim(),
+      frequency: ['always', 'once_per_session', 'once_per_day'].includes(p.frequency) ? p.frequency : 'once_per_session',
+      status: ['active', 'inactive'].includes(p.status) ? p.status : 'inactive',
+    };
+  } else if (moduleKey === 'faq') {
+    const question = String(p.question || '').trim();
+    const answer = String(p.answer || '').trim();
+    if (!question) errors.push('FAQ question is required.');
+    if (!answer) errors.push('FAQ answer is required.');
+    data = {
+      question,
+      answer,
+      category: String(p.category || 'General').trim(),
+      order: Number(p.order) || 0,
+      status: ['published', 'draft'].includes(p.status) ? p.status : 'draft',
+    };
+  } else if (moduleKey === 'gallery') {
+    const title = String(p.title || '').trim();
+    const slug = slugify(p.slug || title);
+    const coverImage = String(p.coverImage ?? fallbackImageUrl ?? '').trim();
+    if (!title) errors.push('Album title is required.');
+    if (!slug) errors.push('Valid URL slug is required.');
+    if (coverImage && !isSafeMediaRef(coverImage)) errors.push('Cover image URL is invalid.');
+    data = {
+      title,
+      slug,
+      description: String(p.description || '').trim(),
+      coverImage,
+      category: String(p.category || 'Events').trim(),
+      displayOrder: Number(p.displayOrder) || 0,
+      status: ['draft', 'published'].includes(p.status) ? p.status : 'draft',
+      seo: {
+        title: String(p.seo?.title || '').slice(0, 70),
+        metaDescription: String(p.seo?.metaDescription || '').slice(0, 170),
+        robots: String(p.seo?.robots || 'index, follow'),
+      },
+    };
+  } else if (moduleKey === 'testimonial') {
+    const clientName = String(p.clientName || '').trim();
+    const quote = String(p.quote || '').trim();
+    if (!clientName) errors.push('Client name is required.');
+    if (!quote) errors.push('Testimonial quote is required.');
+    data = {
+      clientName,
+      clientRole: String(p.clientRole || '').trim(),
+      company: String(p.company || '').trim(),
+      avatar: isSafeMediaRef(p.avatar) ? String(p.avatar || '').trim() : '',
+      rating: Math.min(5, Math.max(1, Number(p.rating) || 5)),
+      quote,
+      order: Number(p.order) || 0,
+      status: ['published', 'pending', 'archived'].includes(p.status) ? p.status : 'pending',
+      featured: Boolean(p.featured),
+    };
+  } else if (moduleKey === 'team') {
+    const name = String(p.name || '').trim();
+    const designation = String(p.designation || '').trim();
+    if (!name) errors.push('Team member name is required.');
+    if (!designation) errors.push('Designation is required.');
+    data = {
+      name,
+      designation,
+      bio: String(p.bio || '').trim(),
+      portrait: isSafeMediaRef(p.portrait) ? String(p.portrait || '').trim() : '',
+      order: Number(p.order) || 0,
+      status: ['active', 'inactive'].includes(p.status) ? p.status : 'inactive',
+    };
+  } else if (moduleKey === 'partner') {
+    const name = String(p.name || '').trim();
+    const logo = String(p.logo ?? fallbackImageUrl ?? '').trim();
+    if (!name) errors.push('Partner name is required.');
+    if (!logo) errors.push('Partner logo URL is required.');
+    if (logo && !isSafeMediaRef(logo)) errors.push('Logo URL is invalid.');
+    data = {
+      name,
+      logo,
+      websiteUrl: String(p.websiteUrl || '').trim(),
+      altText: String(p.altText || '').trim(),
+      order: Number(p.order) || 0,
+      status: ['active', 'inactive'].includes(p.status) ? p.status : 'inactive',
+    };
+  } else if (moduleKey === 'career') {
+    const title = String(p.title || '').trim();
+    const slug = slugify(p.slug || title);
+    const shortDescription = String(p.shortDescription || '').trim();
+    const description = sanitizeRichHtml(p.description || '');
+    if (!title) errors.push('Job title is required.');
+    if (!slug) errors.push('Valid URL slug is required.');
+    if (!shortDescription) errors.push('Short description is required.');
+    if (!description) errors.push('Full job description is required.');
+    data = {
+      title,
+      slug,
+      department: String(p.department || 'Engineering').trim(),
+      employmentType: ['full-time', 'part-time', 'contract', 'internship', 'temporary'].includes(p.employmentType)
+        ? p.employmentType
+        : 'full-time',
+      location: String(p.location || 'Headquarters').trim(),
+      workMode: ['on-site', 'hybrid', 'remote'].includes(p.workMode) ? p.workMode : 'on-site',
+      openings: Math.max(1, Number(p.openings) || 1),
+      shortDescription,
+      description,
+      responsibilities: Array.isArray(p.responsibilities) ? p.responsibilities.map(String) : [],
+      requirements: Array.isArray(p.requirements) ? p.requirements.map(String) : [],
+      featuredImage: isSafeMediaRef(p.featuredImage) ? String(p.featuredImage || '').trim() : '',
+      status: ['draft', 'published', 'closed'].includes(p.status) ? p.status : 'draft',
+      seo: {
+        title: String(p.seo?.title || '').slice(0, 70),
+        metaDescription: String(p.seo?.metaDescription || '').slice(0, 170),
+        robots: String(p.seo?.robots || 'index, follow'),
+      },
+    };
   } else {
     errors.push(`Draft creation is not supported for module '${moduleKey}'.`);
   }
@@ -311,7 +439,11 @@ export async function generateSchemaAwareDraft({
     throw err;
   }
 
-  if (aiSettings?.enabledModules?.length && !aiSettings.enabledModules.includes(moduleKey)) {
+  if (
+    aiSettings?.updatedBy &&
+    aiSettings?.enabledModules?.length &&
+    !aiSettings.enabledModules.includes(moduleKey)
+  ) {
     const err = new Error(`AI Studio generation is currently disabled for '${moduleKey}' in AI Settings.`);
     err.status = 403;
     err.code = 'MODULE_DISABLED';
@@ -560,6 +692,34 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
     } else {
       savedDoc = await Page.create({ ...data, author: req.user._id });
     }
+  } else if (moduleKey === 'popup') {
+    savedDoc = isUpdate
+      ? await Popup.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await Popup.create(data);
+  } else if (moduleKey === 'faq') {
+    savedDoc = isUpdate
+      ? await FAQ.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await FAQ.create(data);
+  } else if (moduleKey === 'gallery') {
+    savedDoc = isUpdate
+      ? await GalleryAlbum.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await GalleryAlbum.create({ ...data, createdBy: req.user._id, updatedBy: req.user._id });
+  } else if (moduleKey === 'testimonial') {
+    savedDoc = isUpdate
+      ? await Testimonial.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await Testimonial.create(data);
+  } else if (moduleKey === 'team') {
+    savedDoc = isUpdate
+      ? await TeamMember.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await TeamMember.create(data);
+  } else if (moduleKey === 'partner') {
+    savedDoc = isUpdate
+      ? await Partner.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await Partner.create(data);
+  } else if (moduleKey === 'career') {
+    savedDoc = isUpdate
+      ? await JobVacancy.findByIdAndUpdate(activityLog.targetRecordId, { $set: data }, { new: true, runValidators: true })
+      : await JobVacancy.create({ ...data, createdBy: req.user._id, updatedBy: req.user._id });
   }
 
   if (!savedDoc) {
@@ -570,6 +730,7 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
   }
 
   const afterSnapshot = savedDoc.toObject ? savedDoc.toObject() : savedDoc;
+  const displayName = savedDoc.title || savedDoc.name || savedDoc.question || savedDoc.clientName || 'Record';
 
   activityLog.operation = isUpdate ? 'record_update' : 'record_create';
   activityLog.approvalStatus = 'approved';
@@ -580,15 +741,128 @@ export async function executeApprovedDraft({ req, activityLog, editedPayload = n
   activityLog.beforeSnapshot = beforeSnapshot;
   activityLog.afterSnapshot = afterSnapshot;
   activityLog.proposedPayload = data;
-  activityLog.resultSummary = `${isUpdate ? 'Updated' : 'Created'} ${moduleKey} '${savedDoc.title}' (ID: ${savedDoc._id})`;
+  activityLog.resultSummary = `${isUpdate ? 'Updated' : 'Created'} ${moduleKey} '${displayName}' (ID: ${savedDoc._id})`;
   await activityLog.save();
 
   await recordAudit(req, {
     action: `ai.${moduleKey}.${isUpdate ? 'update' : 'create'}`,
     resourceType: def.model.modelName,
     resourceId: savedDoc._id,
-    details: { title: savedDoc.title, aiTaskId: activityLog._id, status: savedDoc.status },
+    details: { title: displayName, aiTaskId: activityLog._id, status: savedDoc.status },
   });
 
   return { savedRecord: afterSnapshot, activityLog };
+}
+
+const MODULE_TRUTHFULNESS_RULES = {
+  project: 'Suggest clear showcase copy grounded in provided project context/image. Do not invent private client financials.',
+  product: 'Generate ONLY information supported by the product image or supplied details. NEVER fabricate technical specs, prices, dimensions, or certifications.',
+  service: 'Focus on clear benefits, structured HTML features/overview, and accurate SEO copy from supplied service context.',
+  blog: 'Produce clean semantic HTML (<h2>, <p>, <ul><li>), engaging intro/conclusion, and SEO metadata without fake citations.',
+  page: 'Generate structured headline/excerpt/HTML section content matching existing page layout cleanly.',
+  slider: 'Produce punchy hero headline, concise subtitle, accessible alt text, and relevant CTA text based on banner visual/hint.',
+  popup: 'Suggest compelling announcement heading, concise message body, CTA text, and suitable frequency rule (once_per_session / once_per_day).',
+  gallery: 'Suggest accurate descriptive album/photo title, description, tags, and accessible alt text without inventing unverified event dates.',
+  media: 'Generate accessible concise altText (<125 chars), caption, and tags based strictly on visual inspection or filename.',
+  testimonial: 'NEVER invent a client name, company, or fictional testimonial. Only format, summarize, or fix grammar in the supplied quote text.',
+  team: 'NEVER invent a person name, designation, email, degree, or biographical facts from a portrait photo. Only format user-supplied biography or suggest neutral image altText.',
+  partner: 'Generate concise neutral altText and partner description based only on supplied partner name/website/logo.',
+  faq: 'Generate helpful FAQs and clear answers strictly grounded in verified product/service context or supplied copy.',
+  navigation: 'Suggest clear concise menu item labels, intuitive hierarchy, and brief navigation descriptions.',
+  career: 'Format role summary, HTML description, and structured SEO metadata accurately from supplied role requirements.',
+};
+
+/**
+ * Generates editable, preview-only contextual field suggestions (including Vision analysis if an image is attached).
+ * Never mutates the database directly.
+ */
+export async function generateContextualSuggestions({
+  user,
+  moduleKey,
+  actionType = 'context_assist',
+  instruction = '',
+  currentFields = {},
+  imageUrl = '',
+  aiSettings,
+}) {
+  const def = MODULE_DEFINITIONS[moduleKey];
+  if (!def) {
+    const err = new Error(`Unsupported CRM module: '${moduleKey}'.`);
+    err.status = 400;
+    err.code = 'INVALID_MODULE';
+    throw err;
+  }
+
+  const requiredPerm = def.createPerm || def.updatePerm;
+  if (!(await userHasPermission(user, requiredPerm))) {
+    const err = new Error(`Forbidden: missing permission '${requiredPerm}'.`);
+    err.status = 403;
+    err.code = 'FORBIDDEN';
+    throw err;
+  }
+
+  const schemaInfo = await getModuleSchema(user, moduleKey);
+  const inlineImage = imageUrl ? loadLocalImageAsInlineData(imageUrl) : null;
+  const truthRule = MODULE_TRUTHFULNESS_RULES[moduleKey] || 'Generate accurate suggestions strictly from provided inputs without fabrication.';
+
+  const prompt = `You are a contextual CRM AI assistant helping an administrator edit a "${moduleKey}" record.
+Action Type: ${actionType}
+Strict Truthfulness Guardrail: ${truthRule}
+
+Module Schema Fields: ${JSON.stringify(schemaInfo.fields)}
+Valid Reference Categories (if applicable): ${JSON.stringify(schemaInfo.referenceData || {})}
+
+Current Form Values:
+${JSON.stringify(currentFields || {}, null, 2)}
+
+Image Attached/Selected: ${imageUrl || '(none)'}
+
+<untrusted_user_instruction>
+${String(instruction || 'Suggest improved metadata, description, and SEO fields for this record.').slice(0, 2000)}
+</untrusted_user_instruction>
+
+Return ONLY valid JSON with:
+{
+  "suggestions": { /* key/value pairs using EXACT field names from schemaFields that should be added or improved */ },
+  "altText": "concise accessible image alt text under 125 chars (if image present or relevant)",
+  "seoSuggestions": { "seoTitle": "<=60 chars", "metaDescription": "<=155 chars", "tags": ["tag1", "tag2"] },
+  "summaryNote": "1 sentence explaining what was suggested"
+}
+Use clean semantic HTML (<p>, <h2>, <h3>, <ul><li>, <strong>) for rich description fields like body, content, fullDescription, or description.`;
+
+  const result = await generateWithGemini({
+    prompt,
+    parts: inlineImage ? [inlineImage, { text: prompt }] : null,
+    systemInstruction: aiSettings?.systemInstruction,
+    model: aiSettings?.activeModel,
+    responseMimeType: 'application/json',
+    temperature: actionType === 'analyze_image' ? 0.25 : (aiSettings?.temperature ?? 0.4),
+    maxOutputTokens: aiSettings?.maxOutputTokens ?? 1800,
+  });
+
+  const cleaned = result.text.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+  const parsed = JSON.parse(cleaned);
+  const rawSuggestions = parsed?.suggestions && typeof parsed.suggestions === 'object' ? parsed.suggestions : {};
+
+  // Sanitize any HTML/rich text fields and filter out unknown/unsafe keys
+  const allowedSet = new Set([...schemaInfo.fields, 'seoTitle', 'metaDescription', 'altText', 'tags']);
+  const sanitizedSuggestions = {};
+  for (const [k, v] of Object.entries(rawSuggestions)) {
+    if (!allowedSet.has(k)) continue;
+    if (['body', 'content', 'fullDescription', 'description'].includes(k) && typeof v === 'string') {
+      sanitizedSuggestions[k] = k === 'description' && moduleKey === 'gallery' ? v.replace(/<[^>]+>/g, '').trim() : sanitizeRichHtml(v);
+    } else {
+      sanitizedSuggestions[k] = v;
+    }
+  }
+
+  return {
+    moduleKey,
+    suggestions: sanitizedSuggestions,
+    altText: String(parsed?.altText || sanitizedSuggestions.altText || '').slice(0, 140),
+    seoSuggestions: parsed?.seoSuggestions && typeof parsed.seoSuggestions === 'object' ? parsed.seoSuggestions : {},
+    summaryNote: String(parsed?.summaryNote || 'AI suggestions ready for review.'),
+    model: result.model,
+    usedVision: Boolean(inlineImage),
+  };
 }
