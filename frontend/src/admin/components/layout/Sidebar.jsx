@@ -33,6 +33,10 @@ import {
   Tag,
   Cpu,
   LayoutGrid,
+  Sparkles,
+  Bot,
+  Wand2,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
@@ -49,6 +53,21 @@ const NAVIGATION_GROUPS = [
         label: 'Dashboard',
         icon: LayoutDashboard,
         hasSubmenu: false,
+      },
+      {
+        id: 'ai-studio-group',
+        label: 'AI Studio',
+        icon: Sparkles,
+        hasSubmenu: true,
+        submenus: [
+          { key: 'ai-studio', label: 'AI Dashboard', icon: Sparkles, perm: 'dashboard:read' },
+          { key: 'ai-assistant', label: 'AI Assistant', icon: Bot, perm: 'dashboard:read' },
+          { key: 'ai-generator', label: 'Content Generator', icon: Wand2, perm: 'dashboard:read' },
+          { key: 'ai-intelligence', label: 'CRM Intelligence', icon: BarChart3, perm: 'dashboard:read' },
+          { key: 'ai-media', label: 'Media Intelligence', icon: ImageIcon, perm: 'media:read' },
+          { key: 'ai-activity', label: 'AI Activity', icon: History, perm: 'dashboard:read' },
+          { key: 'ai-settings', label: 'AI Settings', icon: Settings, perm: 'settings:read' },
+        ],
       },
     ],
   },

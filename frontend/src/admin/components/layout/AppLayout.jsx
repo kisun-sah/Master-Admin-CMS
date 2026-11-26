@@ -81,9 +81,19 @@ const PortfolioCategoriesView = lazy(() =>
 const TechnologiesView = lazy(() =>
   import('../../features/portfolio/TechnologiesView.jsx').then((m) => ({ default: m.TechnologiesView }))
 );
+const AiStudioView = lazy(() =>
+  import('../../features/ai-studio/AiStudioView.jsx').then((m) => ({ default: m.AiStudioView }))
+);
 
 const VALID_ROUTES = new Set([
   'dashboard',
+  'ai-studio',
+  'ai-assistant',
+  'ai-generator',
+  'ai-intelligence',
+  'ai-media',
+  'ai-activity',
+  'ai-settings',
   'projects-products',
   'projects-products-new-project',
   'projects-products-new-product',
@@ -172,6 +182,14 @@ export function AppLayout() {
     switch (currentRoute) {
       case 'dashboard':
         return <DashboardView onNavigate={handleNavigate} />;
+      case 'ai-studio':
+      case 'ai-assistant':
+      case 'ai-generator':
+      case 'ai-intelligence':
+      case 'ai-media':
+      case 'ai-activity':
+      case 'ai-settings':
+        return <AiStudioView initialTab={currentRoute} onNavigate={handleNavigate} />;
       case 'projects-products':
         return (
           <ProjectsProductsView

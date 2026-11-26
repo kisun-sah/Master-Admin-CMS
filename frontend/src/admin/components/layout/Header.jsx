@@ -10,6 +10,13 @@ export function Header({ currentRoute, onOpenProfile, onToggleMobileSidebar }) {
 
   const routeNames = {
     dashboard: 'Dashboard Overview',
+    'ai-studio': 'CRM AI Studio Dashboard',
+    'ai-assistant': 'AI Studio — Assistant',
+    'ai-generator': 'AI Studio — Content Generator',
+    'ai-intelligence': 'AI Studio — CRM Intelligence',
+    'ai-media': 'AI Studio — Media Intelligence',
+    'ai-activity': 'AI Studio — Activity & Audit History',
+    'ai-settings': 'AI Studio — Configuration & Policy',
     pages: 'Pages & Content Blocks',
     services: 'Services Management',
     blogs: 'Blog & Articles',
