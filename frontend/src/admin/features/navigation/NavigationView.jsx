@@ -248,7 +248,7 @@ export function NavigationView() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: '#F8FAFC',
+                    background: 'var(--bg-canvas)',
                     border: '1px solid var(--border)',
                     borderRadius: 'var(--radius-sm)',
                   }}
@@ -259,7 +259,7 @@ export function NavigationView() {
                         width: '24px',
                         height: '24px',
                         borderRadius: '50%',
-                        background: '#E2E8F0',
+                        background: 'var(--surface-hover)',
                         fontSize: '11px',
                         display: 'flex',
                         alignItems: 'center',

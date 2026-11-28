@@ -558,6 +558,7 @@ export function ProjectProductFormView({
 
       {/* Main Tabbed Form Container + Optional Contextual AI Sidebar */}
       <div
+        className="form-page-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: aiPanelOpen ? 'minmax(0, 1fr) 360px' : 'minmax(0, 1fr)',
@@ -1078,7 +1079,7 @@ export function ProjectProductFormView({
                       position: 'relative',
                     }}
                   >
-                    <div style={{ position: 'relative', height: '140px', backgroundColor: '#F8FAFC' }}>
+                    <div style={{ position: 'relative', height: '140px', backgroundColor: 'var(--bg-canvas)' }}>
                       <img
                         src={resolveMediaUrl(img.url)}
                         alt={img.caption || `Gallery ${idx}`}

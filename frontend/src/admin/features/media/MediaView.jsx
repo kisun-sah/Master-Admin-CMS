@@ -494,10 +494,10 @@ export function MediaView() {
             </>
           }
         >
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
+          <div className="form-page-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
             <div
               style={{
-                background: '#F8FAFC',
+                background: 'var(--bg-canvas)',
                 borderRadius: 'var(--radius-md)',
                 overflow: 'hidden',
                 display: 'flex',
@@ -638,7 +638,7 @@ export function MediaView() {
 
               <div
                 style={{
-                  background: '#F8FAFC',
+                  background: 'var(--bg-canvas)',
                   padding: '12px',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '12px',

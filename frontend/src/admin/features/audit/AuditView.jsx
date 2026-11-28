@@ -126,7 +126,7 @@ export function AuditView() {
                 gridTemplateColumns: '1fr 1fr',
                 gap: '12px',
                 padding: '14px',
-                background: '#F8FAFC',
+                background: 'var(--bg-canvas)',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--border)',
                 fontSize: '13px',
@@ -150,7 +150,7 @@ export function AuditView() {
               <div
                 style={{
                   padding: '8px 12px',
-                  background: '#F8FAFC',
+                  background: 'var(--bg-canvas)',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '12px',
                   color: 'var(--text-muted)',

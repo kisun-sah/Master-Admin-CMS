@@ -448,7 +448,7 @@ export function PagesView({ onNavigate }) {
           <div
             style={{
               padding: '12px 16px',
-              background: '#F8FAFC',
+              background: 'var(--bg-canvas)',
               borderRadius: 'var(--radius-sm)',
               border: '1px solid var(--border)',
               marginBottom: '16px',

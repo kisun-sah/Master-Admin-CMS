@@ -34,36 +34,39 @@ function adminSpaFallbackPlugin() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), adminSpaFallbackPlugin()],
-  server: {
-    port: 5173,
-    strictPort: true,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-      '/uploads': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-      '/sitemap.xml': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-      '/robots.txt': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-    },
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'index.html'),
-        admin: resolve(__dirname, 'admin.html'),
+export default defineConfig(() => {
+  const apiTarget = process.env.VITE_API_TARGET || 'http://localhost:5000';
+  return {
+    plugins: [react(), adminSpaFallbackPlugin()],
+    server: {
+      port: 5173,
+      strictPort: true,
+      proxy: {
+        '/api': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        '/uploads': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        '/sitemap.xml': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        '/robots.txt': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
       },
     },
-  },
+    build: {
+      rollupOptions: {
+        input: {
+          main: resolve(__dirname, 'index.html'),
+          admin: resolve(__dirname, 'admin.html'),
+        },
+      },
+    },
+  };
 });

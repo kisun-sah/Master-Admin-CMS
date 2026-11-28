@@ -247,7 +247,7 @@ export function UsersView() {
                     padding: '16px',
                     border: '1px solid var(--border)',
                     borderRadius: 'var(--radius-sm)',
-                    background: '#F8FAFC',
+                    background: 'var(--bg-canvas)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

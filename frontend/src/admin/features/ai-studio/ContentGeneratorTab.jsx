@@ -228,7 +228,7 @@ export function ContentGeneratorTab() {
       : null;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '230px minmax(0, 1fr)', gap: '18px', alignItems: 'start' }}>
+    <div className="form-page-grid" style={{ display: 'grid', gridTemplateColumns: '230px minmax(0, 1fr)', gap: '18px', alignItems: 'start' }}>
       {/* Left: Module Selector */}
       <div className="card" style={{ padding: '14px' }}>
         <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase' }}>

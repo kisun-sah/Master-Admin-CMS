@@ -101,7 +101,7 @@ export function AiAssistantTab() {
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: '16px', minHeight: '580px' }}>
+    <div className="form-page-grid" style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: '16px', minHeight: '580px' }}>
       {/* Left Sidebar: Chat History */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '14px', borderBottom: '1px solid var(--border)' }}>

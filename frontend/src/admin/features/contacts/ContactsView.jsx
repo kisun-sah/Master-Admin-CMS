@@ -224,7 +224,7 @@ export function ContactsView() {
                 gridTemplateColumns: '1fr 1fr',
                 gap: '12px',
                 padding: '14px',
-                background: '#F8FAFC',
+                background: 'var(--bg-canvas)',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--border)',
               }}
@@ -251,7 +251,7 @@ export function ContactsView() {
               <div
                 style={{
                   padding: '10px 12px',
-                  background: '#FFFFFF',
+                  background: 'var(--surface)',
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-sm)',
                   fontWeight: 600,
@@ -267,7 +267,7 @@ export function ContactsView() {
               <div
                 style={{
                   padding: '14px',
-                  background: '#F8FAFC',
+                  background: 'var(--bg-canvas)',
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '13.5px',
